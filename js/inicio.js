@@ -181,7 +181,8 @@
   // --- Controle de Sacas ao vivo: Resumo_Sacas gerado pelo script (enviadas x devolvidas por semana de envio, DC e DS) ---
   if (F.sacas) {
     try {
-      const sc = (await lerCSV(F.sacas)).filter((r) => r.Ini_Envio && r.DC).map((r) => ({ini: iso(r.Ini_Envio), dc: r.DC.trim(), ds: (r.DS || '').trim(), env: Number(r.Enviadas) || 0, dev: Number(r.Devolvidas) || 0, esp: (r.Especialista || '').trim(), lanc: Number(r.Lancamentos) || 0, ult: r.Ultimo_Lancamento ? iso(r.Ultimo_Lancamento) : ''}));
+      const sc = (await lerCSV(F.sacas)).filter((r) => r.Ini_Envio && r.DC && !/^\s*(DC-|CDC|RDC)/i.test(r.DS || '')).map((r) => ({ini: iso(r.Ini_Envio), dc: r.DC.trim(), ds: (r.DS || '').trim(), env: Number(r.Enviadas) || 0, dev: Number(r.Devolvidas) || 0, esp: (r.Especialista || '').trim(), lanc: Number(r.Lancamentos) || 0, ult: r.Ultimo_Lancamento ? iso(r.Ultimo_Lancamento) : ''}));
+      // só DSs: lançamentos de CDC / RDC / outro DC (ex.: CDC-GU) não entram na contagem
       window.PORTAL_SACAS = sc; // para o painel no layout do Excel
       const primeira = sc.filter((r) => r.env > 0).map((r) => r.ini).sort()[0];
       if (primeira) {
