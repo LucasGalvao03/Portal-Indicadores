@@ -182,6 +182,7 @@
   const tvIrDC = (secId, dc) => tvIr(secId, (seg) => [...seg.querySelectorAll('button')].find((x) => x.textContent.trim() === dc));
   let tvSlots = [], tvIdx = -1, tvSemOp = false;
   let tvComercial = null, tvSelo = null, tvComAtivo = false, tvCheck = 0;
+  let tvTransicao = null, tvAtualKey = '';
   async function tvRefresh() {
     if (typeof window.aovivoAtivos !== 'function') { tvSlots = []; return; }
     try {
@@ -226,12 +227,34 @@
     }
     mostraSelo('● AO VIVO', 'aovivo', true);
   }
+  // ----- cartela de transição entre DCs (nome do DC + tipo de operação) -----
+  const TV_ICO = {aovivo: '📥', expedicao: '🚚'};
+  function montaTransicao() {
+    if (tvTransicao) return;
+    tvTransicao = el('div', 'tv-transicao');
+    const cartao = el('div', 'tv-transicao-cartao');
+    cartao.append(el('div', 'tv-transicao-ico'), el('div', 'tv-transicao-dc'), el('div', 'tv-transicao-op'));
+    tvTransicao.append(cartao); raiz().append(tvTransicao);
+  }
+  function mostraTransicao(sec, dc, aoCobrir) {
+    montaTransicao();
+    tvTransicao.querySelector('.tv-transicao-ico').textContent = TV_ICO[sec] || '📺';
+    tvTransicao.querySelector('.tv-transicao-dc').textContent = dc || '';
+    tvTransicao.querySelector('.tv-transicao-op').textContent = TV_NOME[sec] || '';
+    requestAnimationFrame(() => tvTransicao.classList.add('on'));
+    clearTimeout(tvTransicao._tSwap); clearTimeout(tvTransicao._tOut);
+    tvTransicao._tSwap = setTimeout(() => { try { aoCobrir(); } catch (e) {} }, 650);   // troca o painel por baixo, coberto
+    tvTransicao._tOut = setTimeout(() => { tvTransicao.classList.remove('on'); }, 1500); // revela o novo DC
+  }
   async function proximoTV() {
     await tvRefresh();
     if (!tvSlots.length) { entraComercial(); return; }  // nada em operação → comercial da empresa
     saiComercial();                                     // operação voltou → corta o comercial
     tvIdx = (tvIdx + 1) % tvSlots.length;
-    const slot = tvSlots[tvIdx]; tvIrDC(slot.sec, slot.dc);
+    const slot = tvSlots[tvIdx], chave = slot.sec + '|' + slot.dc;
+    if (chave !== tvAtualKey && !semMovimento()) mostraTransicao(slot.sec, slot.dc, () => tvIrDC(slot.sec, slot.dc));
+    else tvIrDC(slot.sec, slot.dc);
+    tvAtualKey = chave;
   }
   function modoTV(ligar) {
     if (ligar) {
@@ -241,7 +264,7 @@
       if (alvo.requestFullscreen && !document.fullscreenElement) alvo.requestFullscreen().catch(() => {});
       tvAviso = el('div', 'tv-aviso'); raiz().append(tvAviso);
       const sair = el('button', 'tv-sair', '✕ Sair do Modo TV'); sair.type = 'button'; sair.addEventListener('click', () => modoTV(false));
-      tvFalta = TV_SEG; tvComAtivo = false;
+      tvFalta = TV_SEG; tvComAtivo = false; tvAtualKey = '';
       const atualiza = () => {
         if (tvComAtivo) {  // em intervalo: barra discreta, mantendo o botão Sair acessível
           tvAviso.replaceChildren(el('span', 'tv-live', '⏸ Intervalo'), el('span', '', 'comercial · aguardando operação'), sair);
@@ -264,6 +287,7 @@
       tvComAtivo = false;
       if (tvComercial) { tvComercial.remove(); tvComercial = null; }
       if (tvSelo) { tvSelo.remove(); tvSelo = null; }
+      if (tvTransicao) { tvTransicao.remove(); tvTransicao = null; } tvAtualKey = '';
       if (tvAviso) { tvAviso.remove(); tvAviso = null; }
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
