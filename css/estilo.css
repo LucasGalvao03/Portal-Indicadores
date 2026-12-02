@@ -917,6 +917,17 @@ body.modo-tv .postar-btn { display: none !important; }
 
 /* trenó do Papai Noel (passa de tempos em tempos, dezembro) */
 .treno { position: fixed; top: 10%; left: 0; z-index: 65; pointer-events: none; opacity: 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
-.treno.voa { animation: trenoVoa 9s linear; }
-@keyframes trenoVoa { 0% { transform: translateX(-26vw) translateY(0) rotate(-2deg); opacity: 0; } 10% { opacity: 1; } 45% { transform: translateX(40vw) translateY(-16px) rotate(1deg); } 90% { opacity: 1; } 100% { transform: translateX(126vw) translateY(4px) rotate(-1deg); opacity: 0; } }
+.treno.flip svg { transform: scaleX(-1); }
+.treno.voa-r  { animation: trR  9s linear; }
+.treno.voa-l  { animation: trL  9s linear; }
+.treno.voa-dd { animation: trDD 10s linear; }
+.treno.voa-du { animation: trDU 10s linear; }
+.treno.voa-ld { animation: trLD 10s linear; }
+.treno.voa-lu { animation: trLU 10s linear; }
+@keyframes trR  { 0% { transform: translate(-28vw,0) rotate(-2deg); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(40vw,-18px) rotate(1deg); } 90% { opacity: 1; } 100% { transform: translate(128vw,6px) rotate(-1deg); opacity: 0; } }
+@keyframes trL  { 0% { transform: translate(128vw,0) rotate(2deg); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(40vw,-18px) rotate(-1deg); } 90% { opacity: 1; } 100% { transform: translate(-28vw,6px) rotate(1deg); opacity: 0; } }
+@keyframes trDD { 0% { transform: translate(-28vw,-12vh) rotate(10deg); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(128vw,88vh) rotate(12deg); opacity: 0; } }
+@keyframes trDU { 0% { transform: translate(-28vw,88vh) rotate(-12deg); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(128vw,-12vh) rotate(-10deg); opacity: 0; } }
+@keyframes trLD { 0% { transform: translate(128vw,-12vh) rotate(-10deg); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-28vw,88vh) rotate(-12deg); opacity: 0; } }
+@keyframes trLU { 0% { transform: translate(128vw,88vh) rotate(12deg); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(-28vw,-12vh) rotate(10deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .treno { display: none; } }

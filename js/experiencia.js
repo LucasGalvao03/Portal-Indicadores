@@ -437,7 +437,7 @@
     }
     document.body.append(neve);
     montaTreno();
-    setTimeout(() => { voaTreno(); setInterval(voaTreno, 150000); }, 18000);
+    setTimeout(() => { voaTreno(); setInterval(voaTreno, 30000); }, 12000);
   }
   function montaTreno() {
     if (document.querySelector('.treno')) return;
@@ -447,8 +447,14 @@
   }
   function voaTreno() {
     const t = document.querySelector('.treno'); if (!t) return;
-    t.style.top = (6 + Math.random() * 12).toFixed(0) + '%';
-    t.classList.remove('voa'); void t.offsetWidth; t.classList.add('voa');
+    const vars = ['voa-r', 'voa-l', 'voa-dd', 'voa-du', 'voa-ld', 'voa-lu'];
+    const v = vars[Math.floor(Math.random() * vars.length)];
+    const flip = (v === 'voa-l' || v === 'voa-ld' || v === 'voa-lu');
+    const horiz = (v === 'voa-r' || v === 'voa-l');
+    t.style.top = horiz ? (6 + Math.random() * 16).toFixed(0) + '%' : '0';
+    t.className = 'treno' + (flip ? ' flip' : '');
+    void t.offsetWidth;
+    t.classList.add(v);
   }
   function iniciar() {
     aplicarTema(tema);
