@@ -914,3 +914,9 @@ body.modo-tv .postar-btn { display: none !important; }
 .natal-fita { position: fixed; left: 0; right: 0; top: 0; height: 4px; z-index: 70; pointer-events: none; opacity: .9; background: repeating-linear-gradient(90deg, #c62828 0 22px, #0e7a3a 22px 44px, #FFC000 44px 66px); }
 .natal-arvore { margin-left: 6px; font-size: 1.05em; }
 @media (prefers-reduced-motion: reduce) { .neve-site { display: none; } }
+
+/* trenó do Papai Noel (passa de tempos em tempos, dezembro) */
+.treno { position: fixed; top: 10%; left: 0; z-index: 65; pointer-events: none; opacity: 0; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+.treno.voa { animation: trenoVoa 9s linear; }
+@keyframes trenoVoa { 0% { transform: translateX(-26vw) translateY(0) rotate(-2deg); opacity: 0; } 10% { opacity: 1; } 45% { transform: translateX(40vw) translateY(-16px) rotate(1deg); } 90% { opacity: 1; } 100% { transform: translateX(126vw) translateY(4px) rotate(-1deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .treno { display: none; } }

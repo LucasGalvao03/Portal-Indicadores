@@ -436,6 +436,19 @@
       neve.append(f);
     }
     document.body.append(neve);
+    montaTreno();
+    setTimeout(() => { voaTreno(); setInterval(voaTreno, 150000); }, 18000);
+  }
+  function montaTreno() {
+    if (document.querySelector('.treno')) return;
+    const t = el('div', 'treno');
+    t.innerHTML = `<svg viewBox="0 0 200 100" width="188" height="94" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M70 52 Q95 50 115 54 Q135 50 158 54" stroke="#caa14a" stroke-width="2" fill="none" opacity=".8"/><g fill="#8a5a2b" stroke-linecap="round"><ellipse cx="118" cy="58" rx="13" ry="6.5"/><path d="M110 63 v10 M126 63 v10 M114 63 v9 M122 63 v9" stroke="#6b4420" stroke-width="2.4"/><path d="M129 54 q6 -2 8 -10" stroke="#8a5a2b" stroke-width="4.5" fill="none"/><circle cx="139" cy="42" r="4.6"/><path d="M139 38 l-4 -8 M139 38 l4 -8 M136 32 l-4 -3 M142 32 l4 -3" stroke="#6b4420" stroke-width="2" fill="none"/></g><g fill="#8a5a2b" stroke-linecap="round"><ellipse cx="156" cy="58" rx="13" ry="6.5"/><path d="M148 63 v10 M164 63 v10 M152 63 v9 M160 63 v9" stroke="#6b4420" stroke-width="2.4"/><path d="M167 54 q6 -2 8 -10" stroke="#8a5a2b" stroke-width="4.5" fill="none"/><circle cx="177" cy="42" r="4.6"/><path d="M177 38 l-4 -8 M177 38 l4 -8 M174 32 l-4 -3 M180 32 l4 -3" stroke="#6b4420" stroke-width="2" fill="none"/><circle cx="180" cy="43" r="1.8" fill="#ff4d4d"/></g><path d="M18 70 q-3 6 5 6 l44 0 q12 0 16 -6" stroke="#FFC000" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M24 66 q-6 0 -6 -8 l0 -7 q0 -5 6 -5 l32 0 q11 0 15 10 l3 8 q1 5 -4 5 z" fill="#c62828"/><rect x="24" y="44" width="30" height="6" rx="3" fill="#FFC000"/><circle cx="30" cy="46" r="6" fill="#2e7d32"/><circle cx="48" cy="42" r="8.5" fill="#c62828"/><circle cx="49" cy="33" r="4.8" fill="#ffd9b3"/><path d="M44 34 q5 7 11 0 q-2 6 -5.5 6 q-3.5 0 -5.5 -6z" fill="#fff"/><path d="M43 30 q6 -9 13 0 z" fill="#c62828"/><path d="M42 30 h14" stroke="#fff" stroke-width="2.6"/><circle cx="56" cy="24" r="2.4" fill="#fff"/><path d="M55 42 q9 -1 11 -10" stroke="#c62828" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="66" cy="31" r="2.8" fill="#fff"/><g fill="#FFE08A"><circle cx="12" cy="40" r="1.7"/><circle cx="7" cy="48" r="1.2"/><circle cx="15" cy="52" r="1"/></g></svg>`;
+    document.body.append(t);
+  }
+  function voaTreno() {
+    const t = document.querySelector('.treno'); if (!t) return;
+    t.style.top = (6 + Math.random() * 12).toFixed(0) + '%';
+    t.classList.remove('voa'); void t.offsetWidth; t.classList.add('voa');
   }
   function iniciar() {
     aplicarTema(tema);
