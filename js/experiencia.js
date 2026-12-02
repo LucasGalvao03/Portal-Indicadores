@@ -418,7 +418,7 @@
   // ----- tema natalino do site (sutil, so em dezembro ate 6/jan; some sozinho) -----
   function temaNatal() {
     const d = new Date(), m = d.getMonth();
-    if (!(m === 11 || (m === 0 && d.getDate() <= 1))) return;
+    if (!(m === 11 && d.getDate() <= 26)) return;
     document.body.classList.add('natal');
     if (!document.querySelector('.natal-fita')) document.body.append(el('div', 'natal-fita'));
     const reg = document.querySelector('.pt-reg');
