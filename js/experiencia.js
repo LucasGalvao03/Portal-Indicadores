@@ -489,6 +489,50 @@
       void e.offsetWidth; e.classList.add('vai');
     }
   }
+  // ----- tema Ano Novo (27/12 ate 05/01; some sozinho) -----
+  function temaAnoNovo() {
+    const d = new Date(), m = d.getMonth(), dia = d.getDate();
+    if (!((m === 11 && dia >= 27) || (m === 0 && dia <= 5))) return;
+    document.body.classList.add('anonovo');
+    if (!document.querySelector('.an-fita')) document.body.append(el('div', 'an-fita'));
+    const reg = document.querySelector('.pt-reg');
+    if (reg && !reg.querySelector('.an-tag')) reg.append(el('span', 'an-tag', '✨ 2027'));
+    const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduz) return;
+    if (!document.querySelector('.an-confete')) {
+      const cf = el('div', 'an-confete'), ch = ['✦', '•', '✧', '★', '·'];
+      for (let i = 0; i < 28; i++) {
+        const f = el('span', 'an-floco', ch[i % ch.length]);
+        f.style.left = (Math.random() * 100) + '%';
+        f.style.fontSize = (Math.random() * 12 + 7).toFixed(0) + 'px';
+        f.style.animationDuration = (Math.random() * 8 + 9).toFixed(1) + 's';
+        f.style.animationDelay = (-Math.random() * 14).toFixed(1) + 's';
+        f.style.opacity = (Math.random() * 0.4 + 0.3).toFixed(2);
+        cf.append(f);
+      }
+      document.body.append(cf);
+    }
+    setInterval(soltaFogo, 4000);
+    if (!document.querySelector('.an-faixa')) {
+      const fx = el('div', 'an-faixa');
+      fx.innerHTML = `<span class="an-faixa-top">🎉 Feliz Ano Novo 2027</span><span class="an-faixa-sub">iMile · Nordeste II</span>`;
+      document.body.append(fx);
+    }
+    setTimeout(() => { apareceFaixaAN(); setInterval(apareceFaixaAN, 40000); }, 8000);
+  }
+  function soltaFogo() {
+    const emo = ['🎆', '🎇', '✨'];
+    const f = el('span', 'fogo', emo[Math.floor(Math.random() * emo.length)]);
+    f.style.left = (8 + Math.random() * 82) + '%';
+    f.style.top = (6 + Math.random() * 42) + '%';
+    f.style.fontSize = (Math.random() * 30 + 36).toFixed(0) + 'px';
+    document.body.append(f);
+    setTimeout(() => f.remove(), 1500);
+  }
+  function apareceFaixaAN() {
+    const f = document.querySelector('.an-faixa'); if (!f) return;
+    f.classList.remove('vai'); void f.offsetWidth; f.classList.add('vai');
+  }
   function iniciar() {
     aplicarTema(tema);
     const pe = document.querySelector('.pt-side-foot');
@@ -506,6 +550,7 @@
     }
     saudacao(); botoesTV(); botaoTopo(); menuRecolher(); esqueletos(document.body);
     temaNatal();
+    temaAnoNovo();
     setTimeout(() => apresentacao(false), 600);
     new MutationObserver((ms) => {
       for (const m of ms) {
