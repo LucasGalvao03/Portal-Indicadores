@@ -183,6 +183,20 @@
   let tvSlots = [], tvIdx = -1, tvSemOp = false;
   let tvComercial = null, tvSelo = null, tvComAtivo = false, tvCheck = 0;
   let tvTransicao = null, tvAtualKey = '';
+  // ----- neve do clima natalino (reutilizavel: comercial e transicao) -----
+  function montaNeve(alvo, n) {
+    const neve = el('div', 'tv-neve'), flocos = ['❄', '❅', '•', '✦'];
+    for (let i = 0; i < n; i++) {
+      const f = el('span', 'floco', flocos[i % flocos.length]);
+      f.style.left = (Math.random() * 100) + '%';
+      f.style.fontSize = (Math.random() * 14 + 8).toFixed(0) + 'px';
+      f.style.animationDuration = (Math.random() * 6 + 7).toFixed(1) + 's';
+      f.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
+      f.style.opacity = (Math.random() * 0.5 + 0.4).toFixed(2);
+      neve.append(f);
+    }
+    alvo.append(neve);
+  }
   async function tvRefresh() {
     if (typeof window.aovivoAtivos !== 'function') { tvSlots = []; return; }
     try {
@@ -198,7 +212,7 @@
     tvComercial = el('div', 'tv-intervalo');
     const v = el('video'); v.src = 'img/intervalo.mp4'; v.muted = true; v.loop = true; v.preload = 'auto';
     v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    tvComercial.append(v); raiz().append(tvComercial);
+    tvComercial.append(v); montaNeve(tvComercial, 46); raiz().append(tvComercial);
     tvSelo = el('div', 'tv-selo'); raiz().append(tvSelo);
   }
   function mostraSelo(txt, cls, pisca) {
@@ -215,7 +229,7 @@
     try { v.currentTime = 0; } catch (e) {}
     v.play().catch(() => {});
     requestAnimationFrame(() => tvComercial.classList.add('on'));
-    mostraSelo('⏸ INTERVALO', 'intervalo', false);
+    mostraSelo('🎄 Boas Festas · Intervalo', 'intervalo', false);
   }
   function saiComercial() {           // comercial → painel (fade), ao voltar a operação
     if (!tvComAtivo) return;
@@ -234,7 +248,7 @@
     tvTransicao = el('div', 'tv-transicao');
     const cartao = el('div', 'tv-transicao-cartao');
     cartao.append(el('div', 'tv-transicao-ico'), el('div', 'tv-transicao-dc'), el('div', 'tv-transicao-op'));
-    tvTransicao.append(cartao); raiz().append(tvTransicao);
+    tvTransicao.append(cartao); montaNeve(tvTransicao, 34); raiz().append(tvTransicao);
   }
   function mostraTransicao(sec, dc, aoCobrir) {
     montaTransicao();
@@ -243,8 +257,8 @@
     tvTransicao.querySelector('.tv-transicao-op').textContent = TV_NOME[sec] || '';
     requestAnimationFrame(() => tvTransicao.classList.add('on'));
     clearTimeout(tvTransicao._tSwap); clearTimeout(tvTransicao._tOut);
-    tvTransicao._tSwap = setTimeout(() => { try { aoCobrir(); } catch (e) {} }, 650);   // troca o painel por baixo, coberto
-    tvTransicao._tOut = setTimeout(() => { tvTransicao.classList.remove('on'); }, 1500); // revela o novo DC
+    tvTransicao._tSwap = setTimeout(() => { try { aoCobrir(); } catch (e) {} }, 850);    // troca o painel coberto (card ja 100%)
+    tvTransicao._tOut = setTimeout(() => { tvTransicao.classList.remove('on'); }, 2400);  // segura e revela o novo DC
   }
   async function proximoTV() {
     await tvRefresh();
