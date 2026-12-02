@@ -415,6 +415,28 @@
     if (s.id === 'ranking') setTimeout(confete, 700);
     if (!['aovivo', 'expedicao'].includes(s.id) && document.body.classList.contains('modo-tv')) modoTV(false);
   }
+  // ----- tema natalino do site (sutil, so em dezembro ate 6/jan; some sozinho) -----
+  function temaNatal() {
+    const d = new Date(), m = d.getMonth();
+    if (!(m === 11 || (m === 0 && d.getDate() <= 6))) return;
+    document.body.classList.add('natal');
+    if (!document.querySelector('.natal-fita')) document.body.append(el('div', 'natal-fita'));
+    const reg = document.querySelector('.pt-reg');
+    if (reg && !reg.querySelector('.natal-arvore')) reg.append(el('span', 'natal-arvore', '🎄'));
+    const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduz || document.querySelector('.neve-site')) return;
+    const neve = el('div', 'neve-site'), flocos = ['❄', '❅', '•', '✦'];
+    for (let i = 0; i < 26; i++) {
+      const f = el('span', 'floco-site', flocos[i % 4]);
+      f.style.left = (Math.random() * 100) + '%';
+      f.style.fontSize = (Math.random() * 12 + 7).toFixed(0) + 'px';
+      f.style.animationDuration = (Math.random() * 8 + 9).toFixed(1) + 's';
+      f.style.animationDelay = (-Math.random() * 14).toFixed(1) + 's';
+      f.style.opacity = (Math.random() * 0.35 + 0.25).toFixed(2);
+      neve.append(f);
+    }
+    document.body.append(neve);
+  }
   function iniciar() {
     aplicarTema(tema);
     const pe = document.querySelector('.pt-side-foot');
@@ -431,6 +453,7 @@
       g.addEventListener('click', () => apresentacao(true)); marca.after(g);
     }
     saudacao(); botoesTV(); botaoTopo(); menuRecolher(); esqueletos(document.body);
+    temaNatal();
     setTimeout(() => apresentacao(false), 600);
     new MutationObserver((ms) => {
       for (const m of ms) {
