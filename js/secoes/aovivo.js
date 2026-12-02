@@ -12,6 +12,28 @@
   const dm = (s) => `${s.slice(8, 10)}/${s.slice(5, 7)}`;
   const quando = (s) => (s ? `${s.slice(0, 10) === agoraL().slice(0, 10) ? '' : dm(s) + ' '}${s.slice(11, 16)}` : '—');
 
+  // faixa de produtividade: < lo = vermelho · lo até hi = amarelo · > hi = verde
+  const nivel = (v, lo, hi) => (v == null ? '' : v < lo ? 'vermelho' : v <= hi ? 'amarelo' : 'verde');
+  // bip de alerta (som) quando a produtividade cai pro vermelho ao vivo
+  let somAC = null;
+  const alertaAnterior = {};
+  function bip() {
+    try {
+      somAC = somAC || new (window.AudioContext || window.webkitAudioContext)();
+      if (somAC.state === 'suspended') somAC.resume();
+      const t0 = somAC.currentTime;
+      [0, 0.34].forEach((off) => {
+        const o = somAC.createOscillator(), g = somAC.createGain();
+        o.type = 'square'; o.frequency.value = 880;
+        o.connect(g); g.connect(somAC.destination);
+        g.gain.setValueAtTime(0.0001, t0 + off);
+        g.gain.exponentialRampToValueAtTime(0.16, t0 + off + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.3);
+        o.start(t0 + off); o.stop(t0 + off + 0.32);
+      });
+    } catch (e) { /* navegador pode bloquear áudio até o 1º clique na página */ }
+  }
+
   // cada DC guarda o seu próprio intervalo (fim = null → até agora, ao vivo)
   // duas abas usam este painel: Ao vivo (receb = descarga e consolidação) e Expedição ao vivo (exped = carregamento);
   // cada aba guarda o seu DC e, em cada DC, o seu intervalo
@@ -144,6 +166,33 @@
     (lista || []).forEach(([b, nome, n]) => { if (b >= b0 && b <= ate) m.set(nome, (m.get(nome) || 0) + n); });
     return [...m].sort((a, b) => b[1] - a[1]).slice(0, 12);
   };
+  // como rank, mas também conta os blocos de 15 min em que o operador bipou (para estimar o ritmo/hora)
+  const rankRitmo = (lista, de, ate) => {
+    const b0 = fmtL(new Date(Math.floor(ms(de) / 9e5) * 9e5)), m = new Map();
+    (lista || []).forEach(([b, nome, n]) => { if (b >= b0 && b <= ate) { const r = m.get(nome) || {n: 0, blocos: new Set()}; r.n += n; r.blocos.add(b); m.set(nome, r); } });
+    return [...m].map(([nome, r]) => [nome, r.n, r.blocos.size]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  };
+  // ranking por operador com ritmo/hora, cor da faixa e marca de meta (consolidação: meta 400/h)
+  function rankingOp(titulo, linhas, meta) {
+    const c = el('div', 'pt-card av-rank');
+    c.append(el('h3', '', titulo));
+    if (!linhas.length) { c.append(el('p', 'pt-note', 'Sem dados neste intervalo.')); return c; }
+    const max = linhas[0][1], ol = el('ol', 'av-lista');
+    linhas.forEach(([nome, n, blocos], i) => {
+      const ritmo = blocos ? Math.round(n / (blocos * 0.25)) : 0; // pacotes ÷ (blocos de 15 min)
+      const nv = ritmo >= meta ? 'verde' : ritmo >= meta * 0.75 ? 'amarelo' : 'vermelho';
+      const li = el('li', 'tem-ritmo'), b = el('span', 'av-barra'); b.style.width = (n / max * 100).toFixed(1) + '%';
+      const dir = el('span', 'av-n');
+      dir.append(el('span', 'av-dot ' + nv), document.createTextNode(`${int(n)} · ${int(ritmo)}/h`));
+      if (ritmo >= meta) dir.append(el('span', 'av-meta', '✓'));
+      li.append(el('span', 'av-pos', String(i + 1)), el('span', 'av-nome', nome), dir, b);
+      li.title = `${nome} · ${int(ritmo)} pacotes/hora · meta ${meta}/h · ${ritmo >= meta ? 'na meta ✓' : 'abaixo da meta'}`;
+      ol.append(li);
+    });
+    c.append(ol);
+    c.append(el('p', 'pt-note', `Ritmo = pacotes ÷ tempo ativo (blocos de 15 min). Meta ${meta}/h por operador.`));
+    return c;
+  }
 
   // ---------- expedição (carregamento) ----------
   function expedicao(A, de, ate, fim, agora, sit) {
@@ -329,6 +378,14 @@
     const pm = A.parado_min || 10;
     const des = calcula(A.minutos && A.minutos.descarga, de, ate, pm), con = calcula(A.minutos && A.minutos.consolida, de, ate, pm);
     const liquido = Math.max(0, des.total - des.parado);
+    const liquidoCon = Math.max(0, con.total - con.parado);
+    const phDes = liquido > 0 ? des.n / (liquido / 60) : null;
+    const phCon = liquidoCon > 0 ? con.n / (liquidoCon / 60) : null;
+    const fxDes = nivel(phDes, 3000, 3500), fxCon = nivel(phCon, 1000, 1500);
+    // bip quando o descarregamento está vermelho AO VIVO (só quando entra no vermelho, não repete a cada atualização)
+    if (!fim && fxDes === 'vermelho' && alertaAnterior[dcSel] !== 'vermelho') bip();
+    alertaAnterior[dcSel] = fim ? null : fxDes;
+    const selo = (fx, emoji) => (fx === 'verde' ? ' ' + emoji : '');
     const c = el('div', 'av-dc');
     const h = el('div', 'av-dc-h');
     const ultimo = [des.fim, con.fim].filter(Boolean).sort().pop(), minSem = ultimo ? (ms(agora) - ms(ultimo)) / 60000 : null;
@@ -349,7 +406,8 @@
       kpi('Tempo total', hhmm(des.total), 'descarga · 1º ao último bipe'),
       kpi('Tempo parado', hhmm(des.parado), `pausas > ${pm} min`),
       kpi('Tempo líquido', hhmm(liquido), ''),
-      kpi('Pacotes/hora', liquido > 0 ? int(des.n / (liquido / 60)) : '—', 'no tempo líquido'),
+      kpi('Descarga/hora', phDes == null ? '—' : int(phDes) + selo(fxDes, '🚀'), 'no tempo líquido · meta ≥ 3500/h', fxDes ? 'alerta-' + fxDes : ''),
+      kpi('Consolidação/hora', phCon == null ? '—' : int(phCon) + selo(fxCon, '🎉'), 'no tempo líquido · meta ≥ 1500/h', fxCon ? 'alerta-' + fxCon : ''),
     );
     const span = (ms(ate) - ms(de)) / 60000;
     const gr = el('div', 'pt-chart av-graf');
@@ -361,7 +419,7 @@
     const rk = el('div', 'av-ranks');
     rk.append(
       ranking('Descarregamento por operador', rank(A.operadores && A.operadores.descarga, de, ate), des.n),
-      ranking('Consolidação por operador', rank(A.operadores && A.operadores.consolida, de, ate), con.n),
+      rankingOp('Consolidação por operador', rankRitmo(A.operadores && A.operadores.consolida, de, ate), 400),
       ranking('Consolidação por destino', rank(A.destinos && A.destinos.consolida, de, ate), con.n));
     out.push(rk, el('p', 'pt-note', 'Os rankings somam blocos de 15 minutos; os totais e tempos são minuto a minuto. O painel guarda ontem e hoje.'));
     box.replaceChildren(...out);
