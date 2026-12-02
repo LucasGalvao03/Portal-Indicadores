@@ -962,8 +962,9 @@ body.modo-tv .postar-btn { display: none !important; }
 .an-confete { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 60; }
 .an-confete .an-floco { position: absolute; top: -6%; color: #FFD966; text-shadow: 0 0 6px rgba(255,200,80,.6); animation: anCai linear infinite; will-change: transform; }
 @keyframes anCai { 0% { transform: translateY(-8vh) translateX(0) rotate(0deg); } 100% { transform: translateY(110vh) translateX(40px) rotate(320deg); } }
-.fogo { position: fixed; z-index: 62; pointer-events: none; transform: translate(-50%,-50%) scale(.3); opacity: 0; filter: drop-shadow(0 0 10px rgba(255,210,100,.7)); animation: fogoPop 1.5s ease-out forwards; }
-@keyframes fogoPop { 0% { transform: translate(-50%,-50%) scale(.3); opacity: 0; } 25% { transform: translate(-50%,-50%) scale(1.1); opacity: 1; } 60% { opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.3); opacity: 0; } }
+.fogo { position: fixed; z-index: 62; pointer-events: none; width: 0; height: 0; }
+.fogo .fx { position: absolute; left: 0; top: 0; width: 3.5px; height: 3.5px; border-radius: 50%; box-shadow: 0 0 6px rgba(255,215,130,.9); opacity: 0; animation: fx 1.1s ease-out forwards; }
+@keyframes fx { 0% { transform: translate(0,0) scale(1); opacity: 1; } 70% { opacity: .9; } 100% { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
 .an-faixa { position: fixed; top: 0; left: 50%; transform: translate(-50%, -150%); z-index: 66; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #0033A0; color: #fff; border: 2px solid #FFC000; border-radius: 0 0 14px 14px; padding: 10px 26px; box-shadow: 0 12px 30px rgba(0,0,0,.4); white-space: nowrap; }
 .an-faixa.vai { animation: anFaixa 7s ease-in-out; }
 @keyframes anFaixa { 0% { transform: translate(-50%,-150%); } 12% { transform: translate(-50%,0); } 82% { transform: translate(-50%,0); } 100% { transform: translate(-50%,-150%); } }

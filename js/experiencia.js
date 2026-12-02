@@ -512,7 +512,7 @@
       }
       document.body.append(cf);
     }
-    setInterval(soltaFogo, 4000);
+    setInterval(soltaFogo, 5500);
     if (!document.querySelector('.an-faixa')) {
       const fx = el('div', 'an-faixa');
       fx.innerHTML = `<span class="an-faixa-top">🎉 Feliz Ano Novo 2027</span><span class="an-faixa-sub">iMile · Nordeste II</span>`;
@@ -521,13 +521,20 @@
     setTimeout(() => { apareceFaixaAN(); setInterval(apareceFaixaAN, 40000); }, 8000);
   }
   function soltaFogo() {
-    const emo = ['🎆', '🎇', '✨'];
-    const f = el('span', 'fogo', emo[Math.floor(Math.random() * emo.length)]);
-    f.style.left = (8 + Math.random() * 82) + '%';
-    f.style.top = (6 + Math.random() * 42) + '%';
-    f.style.fontSize = (Math.random() * 30 + 36).toFixed(0) + 'px';
-    document.body.append(f);
-    setTimeout(() => f.remove(), 1500);
+    const n = 12, cores = ['#FFD966', '#FFC000', '#ffffff', '#9ec5ff'];
+    const b = el('div', 'fogo');
+    b.style.left = (10 + Math.random() * 78) + '%';
+    b.style.top = (8 + Math.random() * 36) + '%';
+    for (let i = 0; i < n; i++) {
+      const sp = el('span', 'fx'), ang = (360 / n) * i + Math.random() * 12, dist = 26 + Math.random() * 24;
+      sp.style.setProperty('--dx', (Math.cos(ang * Math.PI / 180) * dist).toFixed(1) + 'px');
+      sp.style.setProperty('--dy', (Math.sin(ang * Math.PI / 180) * dist).toFixed(1) + 'px');
+      sp.style.background = cores[i % cores.length];
+      sp.style.animationDelay = (Math.random() * 0.06).toFixed(3) + 's';
+      b.append(sp);
+    }
+    document.body.append(b);
+    setTimeout(() => b.remove(), 1300);
   }
   function apareceFaixaAN() {
     const f = document.querySelector('.an-faixa'); if (!f) return;
