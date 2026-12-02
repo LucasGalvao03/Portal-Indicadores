@@ -439,7 +439,7 @@
     montaTreno();
     setTimeout(() => { voaTreno(); setInterval(voaTreno, 30000); }, 12000);
     montaRappel();
-    setTimeout(() => { desceRappel(); setInterval(desceRappel, 360000); }, 40000);
+    setTimeout(() => { desceRappel(); setInterval(desceRappel, 40000); }, 10000);
   }
   function montaTreno() {
     if (document.querySelector('.treno')) return;
@@ -466,7 +466,10 @@
   }
   function desceRappel() {
     const r = document.querySelector('.rappel'); if (!r) return;
-    r.style.left = (15 + Math.random() * 58).toFixed(0) + '%';
+    const dir = r.dataset.lado === 'e' ? 'd' : 'e';   // alterna canto esquerdo/direito
+    r.dataset.lado = dir;
+    if (dir === 'e') { r.style.left = '4%'; r.style.right = 'auto'; }
+    else { r.style.right = '4%'; r.style.left = 'auto'; }
     r.classList.remove('vai'); void r.offsetWidth; r.classList.add('vai');
   }
   function iniciar() {
