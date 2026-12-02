@@ -438,8 +438,8 @@
     document.body.append(neve);
     montaTreno();
     setTimeout(() => { voaTreno(); setInterval(voaTreno, 30000); }, 12000);
-    montaRappel();
-    setTimeout(() => { desceRappel(); setInterval(desceRappel, 40000); }, 10000);
+    montaRappel(); montaEspia();
+    setTimeout(() => { noelAparece(); setInterval(noelAparece, 40000); }, 10000);
   }
   function montaTreno() {
     if (document.querySelector('.treno')) return;
@@ -464,13 +464,30 @@
     r.innerHTML = `<div class="corda"></div><svg class="noel-rap" viewBox="0 0 80 100" width="76" height="95" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="40" y1="0" x2="40" y2="20" stroke="#d8b96a" stroke-width="2"/><path d="M40 20 q-2 7 -8 11" stroke="#c62828" stroke-width="6" stroke-linecap="round" fill="none"/><ellipse cx="34" cy="50" rx="13" ry="16" fill="#c62828"/><rect x="21" y="52" width="26" height="5" fill="#3a3a3a"/><rect x="31" y="52" width="6" height="5" fill="#FFC000"/><circle cx="34" cy="32" r="8" fill="#ffd9b3"/><path d="M26 33 q8 12 16 0 q-3 10 -8 10 q-5 0 -8 -10z" fill="#fff"/><path d="M24 30 q10 -15 20 0 z" fill="#c62828"/><rect x="23" y="28" width="22" height="4" rx="2" fill="#fff"/><circle cx="45" cy="17" r="3.4" fill="#fff"/><path d="M28 64 q-3 12 -1 22" stroke="#c62828" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M40 64 q3 12 1 22" stroke="#c62828" stroke-width="7" stroke-linecap="round" fill="none"/><ellipse cx="26" cy="90" rx="5" ry="3" fill="#2a2a2a"/><ellipse cx="42" cy="90" rx="5" ry="3" fill="#2a2a2a"/><path d="M44 46 q10 3 11 12" stroke="#c62828" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="55" cy="59" r="2.6" fill="#fff"/></svg><div class="placa"><span class="placa-top">🎄 Feliz Natal</span><span class="placa-sub">iMile deseja a voce</span></div>`;
     document.body.append(r);
   }
-  function desceRappel() {
-    const r = document.querySelector('.rappel'); if (!r) return;
-    const dir = r.dataset.lado === 'e' ? 'd' : 'e';   // alterna canto esquerdo/direito
-    r.dataset.lado = dir;
-    if (dir === 'e') { r.style.left = '4%'; r.style.right = 'auto'; }
-    else { r.style.right = '4%'; r.style.left = 'auto'; }
-    r.classList.remove('vai'); void r.offsetWidth; r.classList.add('vai');
+  function montaEspia() {
+    if (document.querySelector('.espia')) return;
+    const r = document.querySelector('.rappel');
+    const e = el('div', 'espia');
+    if (r) e.innerHTML = r.innerHTML;   // reaproveita o mesmo Papai Noel + placa
+    document.body.append(e);
+  }
+  let noelN = 0;
+  function noelAparece() {
+    noelN++;
+    if (noelN % 2 === 1) {              // ímpar: rapel descendo do topo (cantos alternados)
+      const r = document.querySelector('.rappel'); if (!r) return;
+      const dir = r.dataset.lado === 'e' ? 'd' : 'e';
+      r.dataset.lado = dir;
+      if (dir === 'e') { r.style.left = '4%'; r.style.right = 'auto'; }
+      else { r.style.right = '4%'; r.style.left = 'auto'; }
+      r.classList.remove('vai'); void r.offsetWidth; r.classList.add('vai');
+    } else {                           // par: espiada pela lateral (lados alternados)
+      const e = document.querySelector('.espia'); if (!e) return;
+      const dir = e.dataset.lado === 'e' ? 'd' : 'e';
+      e.dataset.lado = dir;
+      e.className = 'espia ' + (dir === 'e' ? 'lado-e' : 'lado-d');
+      void e.offsetWidth; e.classList.add('vai');
+    }
   }
   function iniciar() {
     aplicarTema(tema);
