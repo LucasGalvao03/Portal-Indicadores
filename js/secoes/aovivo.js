@@ -379,8 +379,10 @@
     const des = calcula(A.minutos && A.minutos.descarga, de, ate, pm), con = calcula(A.minutos && A.minutos.consolida, de, ate, pm);
     const liquido = Math.max(0, des.total - des.parado);
     const liquidoCon = Math.max(0, con.total - con.parado);
-    const phDes = liquido > 0 ? des.n / (liquido / 60) : null;
-    const phCon = liquidoCon > 0 ? con.n / (liquidoCon / 60) : null;
+    // pacotes ÷ hora, com piso de 1 hora: enquanto não fecha 1h, mostra o acumulado (não projeta)
+    const porHora = (n, min) => n > 0 ? Math.round(n / Math.max(1, (min || 0) / 60)) : null;
+    const phDes = porHora(des.n, liquido);
+    const phCon = porHora(con.n, liquidoCon);
     const fxDes = nivel(phDes, 3000, 3500), fxCon = nivel(phCon, 1000, 1500);
     // bip quando o descarregamento está vermelho AO VIVO (só quando entra no vermelho, não repete a cada atualização)
     if (!fim && fxDes === 'vermelho' && alertaAnterior[dcSel] !== 'vermelho') bip();
@@ -406,8 +408,8 @@
       kpi('Tempo total', hhmm(des.total), 'descarga · 1º ao último bipe'),
       kpi('Tempo parado', hhmm(des.parado), `pausas > ${pm} min`),
       kpi('Tempo líquido', hhmm(liquido), ''),
-      kpi('Descarga/hora', phDes == null ? '—' : int(phDes) + selo(fxDes, '🚀'), 'no tempo líquido · meta ≥ 3500/h', fxDes ? 'alerta-' + fxDes : ''),
-      kpi('Consolidação/hora', phCon == null ? '—' : int(phCon) + selo(fxCon, '🎉'), 'no tempo líquido · meta ≥ 1500/h', fxCon ? 'alerta-' + fxCon : ''),
+      kpi('Descarga/hora', phDes == null ? '—' : int(phDes) + selo(fxDes, '🚀'), 'pacotes ÷ hora · meta ≥ 3500/h', fxDes ? 'alerta-' + fxDes : ''),
+      kpi('Consolidação/hora', phCon == null ? '—' : int(phCon) + selo(fxCon, '🎉'), 'pacotes ÷ hora · meta ≥ 1500/h', fxCon ? 'alerta-' + fxCon : ''),
     );
     const span = (ms(ate) - ms(de)) / 60000;
     const gr = el('div', 'pt-chart av-graf');
