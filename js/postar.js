@@ -30,6 +30,7 @@
   const VISTAS = {
     offloading: ['Visão diária', 'Pacotes por hora'],
     pontualidade: ['Por DC', 'Rotas e DS'],
+    erro: ['Erros do dia', 'Tendência'],
   };
   // ajustes extras depois de trocar a visão, antes do print (ex.: pôr o filtro de DC em "Todos")
   async function prepararVista(aba, s, sec) {
@@ -80,7 +81,10 @@
       const nome = NOME[aba] || aba;
       const data = dataRelatorio(sec); // data do relatório
       const segs = VISTAS[aba] || [null]; // uma ou mais visões
-      const vistaAtual = sec.querySelector('.pt-seg button[aria-pressed="true"]');
+      // guarda a vista ativa pra voltar depois (quando há mais de uma .pt-seg, mira só o botão da lista de vistas)
+      const vistaAtual = segs[0]
+        ? [...sec.querySelectorAll('.pt-seg button')].find((x) => segs.includes(x.textContent.trim()) && x.getAttribute('aria-pressed') === 'true')
+        : sec.querySelector('.pt-seg button[aria-pressed="true"]');
       const imagens = [];
       for (let i = 0; i < segs.length; i++) {
         btn.textContent = segs.length > 1 ? `📸 Print ${i + 1}/${segs.length}…` : '📸 Capturando…';
