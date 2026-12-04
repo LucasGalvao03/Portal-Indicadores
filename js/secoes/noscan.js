@@ -88,7 +88,7 @@
   function baixar(lista, de, ate) {
     const br = (d) => d.split('-').reverse().join('/');
     const cab = ['Waybill', 'DC', 'DS', 'Data', 'Hora do scan na DS'];
-    const linhas = lista.map((r) => [r.waybill ? `="${r.waybill}"` : '', r.dc, r.ds, br(r.data), r.hora ? br(r.hora.slice(0, 10)) + r.hora.slice(10) : '']);
+    const linhas = lista.map((r) => [r.waybill || '', r.dc, r.ds, br(r.data), r.hora ? br(r.hora.slice(0, 10)) + r.hora.slice(10) : '']);
     const q = (v) => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const csv = '\ufeff' + [cab, ...linhas].map((l) => l.map(q).join(';')).join('\r\n');
     const a = document.createElement('a');
