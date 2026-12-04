@@ -45,7 +45,7 @@
     const a = doPeriodo(C, dc, cobre), b = doPeriodo(C, dc, cobreAnt);
     const p = el('div', 'pd-dc ' + (a.n ? '' : 'vazio'));
     const tit = de === ate ? `Dia ref. ${dm(ate)}` : `${dm(de)} a ${dm(ate)}`;
-    p.append(el('div', 'pd-dc-h', `${dc}  ·  ${tit}:  ${a.n ? `${hora(a.ini)} → ${hora(a.fim)}  (${hm(a.dur)})` : 'sem expedição'}`));
+    p.append(el('div', 'pd-dc-h', `${dc}  ·  ${tit}:  ${a.n ? `${hora(a.ini)} → ${hora(a.fim)}  (${hm(a.ativos ?? 0)})` : 'sem expedição'}`));
     const k4 = el('div', 'pd-k4');
     const kpi = (t, v, sub, cls) => { const k = el('div', 'pd-kpi'); k.append(el('div', 'pd-kpi-h', t), el('div', 'pd-kpi-v ' + (cls || ''), v), sub || el('div', 'pd-var', '')); return k; };
     k4.append(
@@ -57,7 +57,7 @@
     const k3 = el('div', 'pd-k3');
     const taxa = a.comSaida ? a.noPrazo / a.comSaida : null;
     k3.append(
-      kpi('Duração exped.', hm(a.dur ?? 0), varia(a.dur ?? 0, b.dur, true, hm), 'grande'),
+      kpi('Duração exped.', hm(a.ativos ?? 0), varia(a.ativos ?? 0, b.ativos, true, hm), 'grande'),
       kpi('Média por rota', hm(a.media ?? 0), varia(a.media ?? 0, b.media, true, hm), 'grande'),
       kpi('Saiu no prazo', taxa == null ? '—' : PT.fmt(taxa, 'pct0'), el('div', 'pd-var', a.comSaida ? `${a.noPrazo} / ${a.comSaida} rotas` : 'sem dados'), 'grande ' + (taxa == null ? '' : taxa >= META_PRAZO ? 'pt-good' : 'pt-bad')),
     );
