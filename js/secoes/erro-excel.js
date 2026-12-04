@@ -61,6 +61,38 @@
     return p;
   }
 
+  // histórico de um DC: linha = erros/dia (com rótulo) + barras = acumulado da semana (ter→seg), na cor do DC
+  function grafDC(box, E, dc) {
+    box.replaceChildren();
+    const cor = COR[dc];
+    const m = new Map();
+    E.filter((r) => r.dc === dc).forEach((r) => m.set(r.data, (m.get(r.data) || 0) + r.n));
+    const datas = [...new Set(E.map((r) => r.data))].sort();
+    if (!datas.length) { box.append(el('p', 'pt-note', 'Sem histórico ainda.')); return; }
+    let sem = null, acc = 0;
+    const pts = datas.map((d) => { const v = m.get(d) || 0; const t = terca(d); if (t !== sem) { sem = t; acc = 0; } acc += v; return {d, v, ac: acc}; });
+    const W = Math.max(240, box.clientWidth || 360), H = 210, ml = 12, mr = 12, mt = 24, mb = 30;
+    const xb = d3.scaleBand().domain(datas).range([ml, W - mr]).padding(0.38);
+    const cx = (d) => xb(d) + xb.bandwidth() / 2;
+    const ymax = (d3.max(pts, (p) => Math.max(p.v, p.ac)) || 1) * 1.25;
+    const y = d3.scaleLinear().domain([0, ymax]).range([H - mb, mt]);
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('height', H).attr('role', 'img').attr('aria-label', `Histórico ${dc}`);
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${ml},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - ml - mr)).tickFormat(''));
+    const nT = Math.max(2, Math.floor((W - ml - mr) / 46)), step = Math.max(1, Math.ceil(datas.length / nT));
+    svg.append('g').attr('class', 'axis ns-eixo').attr('transform', `translate(0,${H - mb})`)
+      .call(d3.axisBottom(xb).tickValues(datas.filter((_, i) => i % step === 0)).tickFormat(PT.dData).tickSizeOuter(0));
+    // barras: acumulado da semana (reseta na terça)
+    svg.append('g').selectAll('rect').data(pts).join('rect')
+      .attr('x', (p) => xb(p.d)).attr('width', xb.bandwidth()).attr('y', (p) => y(p.ac)).attr('height', (p) => y(0) - y(p.ac))
+      .attr('rx', 2).style('fill', cor).attr('opacity', 0.16);
+    // linha: erros/dia
+    svg.append('path').datum(pts).attr('fill', 'none').style('stroke', cor).attr('stroke-width', 2.2).attr('d', d3.line().x((p) => cx(p.d)).y((p) => y(p.v)));
+    svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (p) => cx(p.d)).attr('cy', (p) => y(p.v)).attr('r', 3.2).style('fill', cor);
+    // rótulos de dados (valor do dia)
+    svg.append('g').selectAll('text').data(pts).join('text').attr('class', 'off-rot').attr('x', (p) => cx(p.d)).attr('y', (p) => y(p.v) - 8)
+      .attr('text-anchor', 'middle').style('fill', cor).text((p) => PT.fmt(p.v, 'int'));
+  }
+
   dash.draw('erro-painel', (box) => {
     const D = window.PORTAL_ERRO;
     if (!D) { box.replaceChildren(el('p', 'pt-note', dash.data('diario').status === 'ok' ? 'Sem dados do Erro de Triagem.' : 'Carregando…')); return; }
@@ -101,28 +133,16 @@
     ctl.append(lab, seg, segV, bt);
     if (pnl) ctl.append(pnl);
 
-    // visão Tendência: um card por DC, gráfico de linha na cor do DC (histórico diário e semanal)
+    // visão Tendência: um card por DC (estilo No Tracking) — linha erros/dia com rótulo + barras do acumulado da semana
     if (vista === 'tendencia') {
-      const gridDia = el('div', 'er-tend'), gridSem = el('div', 'er-tend');
+      const l3 = el('div', 'nt-l3');
       const alvos = DCS.map((dc) => {
-        const mk = (titulo, sub) => {
-          const c = el('div', 'er-tend-card'); c.style.setProperty('--cor', COR[dc]);
-          c.append(el('div', 'er-tend-h', `${dc} · ${titulo}`), el('div', 'er-tend-s', sub));
-          const g = el('div', 'er-graf'); c.append(g); return {c, g};
-        };
-        const a = mk('Histórico diário', 'Erros de triagem por dia');
-        const b = mk('Histórico semanal', 'Por semana (terça a segunda)');
-        gridDia.append(a.c); gridSem.append(b.c);
-        return {dc, gDia: a.g, gSem: b.g};
+        const c = el('div', 'pt-card'), gx = el('div', 'pt-chart');
+        c.append(el('h3', '', `${dc} · Histórico diário`), el('p', 'pt-sub', 'Linha: erros/dia · Barras: acumulado da semana (ter→seg)'), gx);
+        l3.append(c); return [gx, dc];
       });
-      box.replaceChildren(ctl, gridDia, gridSem); // no DOM antes de desenhar (largura correta)
-      const semanas = [...new Set(E.map((r) => terca(r.data)))].sort();
-      alvos.forEach(({dc, gDia, gSem}) => {
-        const pts = d3.rollups(E.filter((r) => r.dc === dc), (v) => d3.sum(v, (x) => x.n), (r) => r.data).map(([d, nn]) => ({x: PT.parse(d), y: nn})).sort((a, b) => a.x - b.x);
-        PT.line(gDia, {series: [{name: dc, color: COR[dc], pts}], h: 180, yFmt: (v) => PT.fmt(v, 'int'), aria: `Erros de triagem por dia — ${dc}`});
-        const sp = semanas.map((s) => ({x: PT.parse(s), y: d3.sum(E.filter((r) => r.dc === dc && terca(r.data) === s), (x) => x.n), extra: `${PT.dData(s)}–${PT.dData(soma(s, 6))}`}));
-        PT.line(gSem, {series: [{name: dc, color: COR[dc], pts: sp}], h: 180, yFmt: (v) => PT.fmt(v, 'int'), aria: `Erros de triagem por semana — ${dc}`});
-      });
+      box.replaceChildren(ctl, l3); // no DOM antes de desenhar (largura correta)
+      requestAnimationFrame(() => alvos.forEach(([gx, dc]) => grafDC(gx, E, dc)));
       return;
     }
 
