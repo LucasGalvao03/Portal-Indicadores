@@ -383,13 +383,21 @@
       const x = sit[t], chip = el('span', 'av-chip ' + x.cls);
       chip.title = x.m.ate ? `Puxou até ${quando(x.m.ate)} · última rodada ${quando(x.m.quando)}` : '';
       chip.append(el('b', '', nome + ': '), document.createTextNode(x.txt));
-      if (modo !== 'exped' && x.cls === 'verde') {
-        const fx = ritmoDe(t);
-        if (fx) chip.append(document.createTextNode(' · '), el('b', 'av-ritmo', `${emojiRitmo[fx]} ${palavraRitmo[fx]}`));
-      }
       lido.append(chip);
     });
     out.push(st, lido);
+    // destaque do ritmo em chips próprios (só das operações em andamento), pra chamar atenção
+    if (modo !== 'exped') {
+      const ritmos = el('div', 'av-ritmos');
+      [['descarga', 'Descarga'], ['consolida', 'Consolidação']].forEach(([t, nome]) => {
+        if (sit[t].cls !== 'verde') return;
+        const fx = ritmoDe(t); if (!fx) return;
+        const badge = el('div', 'av-ritmo-badge ' + fx);
+        badge.append(el('span', 'av-ritmo-ic', emojiRitmo[fx]), el('span', 'av-ritmo-nome', nome + ': '), el('b', '', palavraRitmo[fx].toUpperCase()));
+        ritmos.append(badge);
+      });
+      if (ritmos.childNodes.length) out.push(ritmos);
+    }
     const errs = (A.marcas || []).filter((m) => m.erro && !/^(processando|ok)\|/.test(String(m.erro)));
     if (errs.some((m) => m.erro === 'TOKEN EXPIRADO')) out.push(el('div', 'av-aviso', 'O token do sistema iMile expirou: o robô parou de puxar dados. Atualize o TOKEN no config.py do robô e reinicie.'));
     else if (errs.length) out.push(el('div', 'av-aviso', 'O robô teve erro em: ' + errs.map((m) => ({descarga: 'descarregamento', consolida: 'consolidação', carga: 'expedição'})[m.tipo] || m.tipo).join(', ') + '. Ele tenta de novo a cada 3 min.'));
