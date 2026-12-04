@@ -390,8 +390,7 @@
     if (modo !== 'exped') {
       const ritmos = el('div', 'av-ritmos');
       [['descarga', 'Descarga'], ['consolida', 'Consolidação']].forEach(([t, nome]) => {
-        if (sit[t].cls !== 'verde') return;
-        const fx = ritmoDe(t); if (!fx) return;
+        const fx = ritmoDe(t); if (!fx) return; // aparece sempre que houver dados (em andamento ou encerrada)
         const badge = el('div', 'av-ritmo-badge ' + fx);
         badge.append(el('span', 'av-ritmo-ic', emojiRitmo[fx]), el('span', 'av-ritmo-nome', nome + ': '), el('b', '', palavraRitmo[fx].toUpperCase()));
         ritmos.append(badge);
