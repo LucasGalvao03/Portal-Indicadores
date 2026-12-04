@@ -14,6 +14,16 @@
 
   // faixa de produtividade: < lo = vermelho · lo até hi = amarelo · > hi = verde
   const nivel = (v, lo, hi) => (v == null ? '' : v < lo ? 'vermelho' : v <= hi ? 'amarelo' : 'verde');
+  // pacotes ÷ hora, com piso de 1 hora: enquanto não fecha 1h, mostra o acumulado (não projeta)
+  const porHora = (n, min) => n > 0 ? Math.round(n / Math.max(1, (min || 0) / 60)) : null;
+  // metas de ritmo por DC [amarelo a partir de, verde a partir de]; DCs não listados usam o padrão
+  const META_PADRAO = {descarga: [3000, 3500], consolida: [1000, 1500]};
+  const METAS = {
+    'DC-PI3': {descarga: [500, 1000], consolida: [1000, 1500]}, // PI3 é menor: descarga 500/1000
+  };
+  const metaDe = (dc, t) => ((METAS[dc] || META_PADRAO)[t] || META_PADRAO[t]);
+  const palavraRitmo = {verde: 'a todo vapor', amarelo: 'mais ou menos', vermelho: 'devagar'};
+  const emojiRitmo = {verde: '🟢', amarelo: '🟡', vermelho: '🔴'};
   // bip de alerta (som) quando a produtividade cai pro vermelho ao vivo
   let somAC = null;
   const alertaAnterior = {};
@@ -361,11 +371,22 @@
       return {cls: 'verde', txt: `em andamento · último bipe ${quando(ult)}`, ult, m};
     };
     const sit = {descarga: situacao('descarga'), consolida: situacao('consolida'), carga: situacao('carga')};
+    const pm = A.parado_min || 10;
+    // ritmo (devagar / mais ou menos / a todo vapor) de cada operação, pela meta do DC
+    const ritmoDe = (t) => {
+      const [lo, hi] = metaDe(dcSel, t);
+      const d = calcula(A.minutos && A.minutos[t], de, ate, pm);
+      return nivel(porHora(d.n, Math.max(0, d.total - d.parado)), lo, hi);
+    };
     const lido = el('div', 'av-lido');
     (modo === 'exped' ? [['carga', 'Expedição']] : [['descarga', 'Descarregamento'], ['consolida', 'Consolidação']]).forEach(([t, nome]) => {
       const x = sit[t], chip = el('span', 'av-chip ' + x.cls);
       chip.title = x.m.ate ? `Puxou até ${quando(x.m.ate)} · última rodada ${quando(x.m.quando)}` : '';
       chip.append(el('b', '', nome + ': '), document.createTextNode(x.txt));
+      if (modo !== 'exped' && x.cls === 'verde') {
+        const fx = ritmoDe(t);
+        if (fx) chip.append(document.createTextNode(' · '), el('b', 'av-ritmo', `${emojiRitmo[fx]} ${palavraRitmo[fx]}`));
+      }
       lido.append(chip);
     });
     out.push(st, lido);
@@ -375,15 +396,13 @@
     // (o atraso do robô aparece em cinza nos quadros de situação)
     if (modo === 'exped') { out.push(...expedicao(A, de, ate, fim, agora, sit.carga)); box.replaceChildren(...out); return; }
 
-    const pm = A.parado_min || 10;
     const des = calcula(A.minutos && A.minutos.descarga, de, ate, pm), con = calcula(A.minutos && A.minutos.consolida, de, ate, pm);
     const liquido = Math.max(0, des.total - des.parado);
     const liquidoCon = Math.max(0, con.total - con.parado);
-    // pacotes ÷ hora, com piso de 1 hora: enquanto não fecha 1h, mostra o acumulado (não projeta)
-    const porHora = (n, min) => n > 0 ? Math.round(n / Math.max(1, (min || 0) / 60)) : null;
     const phDes = porHora(des.n, liquido);
     const phCon = porHora(con.n, liquidoCon);
-    const fxDes = nivel(phDes, 3000, 3500), fxCon = nivel(phCon, 1000, 1500);
+    const [desLo, desHi] = metaDe(dcSel, 'descarga'), [conLo, conHi] = metaDe(dcSel, 'consolida');
+    const fxDes = nivel(phDes, desLo, desHi), fxCon = nivel(phCon, conLo, conHi);
     // bip quando o descarregamento está vermelho AO VIVO (só quando entra no vermelho, não repete a cada atualização)
     if (!fim && fxDes === 'vermelho' && alertaAnterior[dcSel] !== 'vermelho') bip();
     alertaAnterior[dcSel] = fim ? null : fxDes;
@@ -408,8 +427,8 @@
       kpi('Tempo total', hhmm(des.total), 'descarga · 1º ao último bipe'),
       kpi('Tempo parado', hhmm(des.parado), `pausas > ${pm} min`),
       kpi('Tempo líquido', hhmm(liquido), ''),
-      kpi('Descarga/hora', phDes == null ? '—' : int(phDes) + selo(fxDes, '🚀'), 'pacotes ÷ hora · meta ≥ 3500/h', fxDes ? 'alerta-' + fxDes : ''),
-      kpi('Consolidação/hora', phCon == null ? '—' : int(phCon) + selo(fxCon, '🎉'), 'pacotes ÷ hora · meta ≥ 1500/h', fxCon ? 'alerta-' + fxCon : ''),
+      kpi('Descarga/hora', phDes == null ? '—' : int(phDes) + selo(fxDes, '🚀'), `pacotes ÷ hora · meta ≥ ${desHi}/h`, fxDes ? 'alerta-' + fxDes : ''),
+      kpi('Consolidação/hora', phCon == null ? '—' : int(phCon) + selo(fxCon, '🎉'), `pacotes ÷ hora · meta ≥ ${conHi}/h`, fxCon ? 'alerta-' + fxCon : ''),
     );
     const span = (ms(ate) - ms(de)) / 60000;
     const gr = el('div', 'pt-chart av-graf');

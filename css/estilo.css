@@ -708,7 +708,7 @@ html, body { margin: 0; background: var(--color-bg); }
 body.modo-tv .pt { grid-template-columns: minmax(0, 1fr); }
 body.modo-tv .pt-side, body.modo-tv .pt-online, body.modo-tv .chat-btn, body.modo-tv .chat-painel, body.modo-tv .tv-btn, body.modo-tv .topo-btn, body.modo-tv .menu-toggle, body.modo-tv .av-filtros .av-refresh, body.modo-tv .av-filtros .av-acordar { display: none !important; }
 body.modo-tv .pt-main { padding: 18px 26px; }
-body.modo-tv .av-painel { zoom: 1.18; }
+body.modo-tv .av-painel { transform-origin: top center; transition: transform .25s ease; }
 body.modo-tv .pt-sec-head h2 { font-size: 28px; }
 .tv-aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(0,26,94,.92); color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .tv-live { font-weight: 700; color: #FFC000; }

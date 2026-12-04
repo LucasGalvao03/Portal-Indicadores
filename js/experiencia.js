@@ -270,6 +270,19 @@
     else tvIrDC(slot.sec, slot.dc);
     tvAtualKey = chave;
   }
+  // No Modo TV, encaixa o painel do Ao Vivo inteiro (cards + gráfico + operadores) na tela, sem cortar
+  function ajustaEscalaTV() {
+    if (!document.body.classList.contains('modo-tv')) return;
+    const p = document.querySelector('.av-painel');
+    if (!p) return;
+    p.style.transform = 'none';
+    const dispoH = window.innerHeight - p.getBoundingClientRect().top - 20;
+    const dispoW = (p.parentElement || p).clientWidth;
+    let k = Math.min(1.22, dispoH / (p.scrollHeight || 1), dispoW / (p.scrollWidth || 1));
+    if (!isFinite(k) || k <= 0) k = 1;
+    p.style.transform = 'scale(' + k.toFixed(3) + ')';
+  }
+  window.addEventListener('resize', ajustaEscalaTV);
   function modoTV(ligar) {
     if (ligar) {
       if (!secAoVivo()) { const t = document.querySelector('.pt-tab[data-tab="aovivo"]'); if (t) t.click(); }
@@ -288,15 +301,17 @@
         const titulo = '📺 ' + (nome ? nome + (dcAtual() ? ' · ' + dcAtual() : '') : 'Modo TV');
         tvAviso.replaceChildren(el('span', 'tv-live', titulo), el('span', '', `próximo em ${tvFalta}s`), sair);
       };
-      tvIdx = -1; setTimeout(() => { proximoTV().then(atualiza); }, 60);
+      tvIdx = -1; setTimeout(() => { proximoTV().then(atualiza); setTimeout(ajustaEscalaTV, 300); }, 60);
       atualiza();
       tvTimer = setInterval(() => {
         if (tvComAtivo) { tvCheck--; if (tvCheck <= 0) { tvCheck = 8; proximoTV(); } }  // comercial: espia a operação a cada ~8s
         else { tvFalta--; if (tvFalta <= 0) { tvFalta = TV_SEG; proximoTV(); } }
         atualiza();
+        ajustaEscalaTV();
       }, 1000);
     } else {
       document.body.classList.remove('modo-tv');
+      const p = document.querySelector('.av-painel'); if (p) p.style.transform = '';
       clearInterval(tvTimer); tvTimer = null;
       tvComAtivo = false;
       if (tvComercial) { tvComercial.remove(); tvComercial = null; }
