@@ -16,8 +16,8 @@
 
   // dados de um DC num período (dentro = predicado de data)
   function doPeriodo(C, dc, dentro) {
-    const rotas = C.rotas.filter((r) => r.dc === dc && dentro(r.data));
-    const dias = C.dia.filter((r) => r.dc === dc && dentro(r.data));
+    const rotas = C.rotas.filter((r) => (dc === 'Todos' || r.dc === dc) && dentro(r.data));
+    const dias = C.dia.filter((r) => (dc === 'Todos' || r.dc === dc) && dentro(r.data));
     const pac = d3.sum(rotas, (r) => r.pacotes), sac = d3.sum(rotas, (r) => r.sacas);
     const ini = d3.min(rotas, (r) => r.primeiro), fim = d3.max(rotas, (r) => r.ultimo);
     // duração da expedição: do 1º ao último bipe de cada dia, somando os dias
@@ -81,7 +81,7 @@
     linhas.sort(ord[ordem]);
     const atrasadas = linhas.filter((l) => l.atraso != null && l.atraso > 0);
     const aguard = linhas.filter((l) => l.veiculo && !l.real).length, semId = linhas.filter((l) => !l.veiculo).length;
-    const dss = C.ds.filter((r) => r.dc === dc && cobre(r.data));
+    const dss = C.ds.filter((r) => (dc === 'Todos' || r.dc === dc) && cobre(r.data));
     const porDs = d3.rollups(dss, (v) => ({pacotes: d3.sum(v, (r) => r.pacotes), sacas: d3.sum(v, (r) => r.sacas), rotas: d3.sum(v, (r) => r.rotas), dur: d3.sum(v, (r) => min(r.ultimo) - min(r.primeiro))}), (r) => r.ds)
       .map(([ds, v]) => ({ds, ...v})).sort((x, y) => y.pacotes - x.pacotes);
 
@@ -100,21 +100,24 @@
 
     // tabela de rotas
     const maxPac = d3.max(linhas, (l) => l.pacotes) || 1, maxDur = d3.max(linhas, (l) => l.dur) || 1;
+    const todos = dc === 'Todos';
     const t = el('table', 'pd-tbl');
-    t.innerHTML = '<thead><tr><th colspan="6">Rota</th><th colspan="3" class="pd-car">Carregamento</th><th colspan="3" class="pd-sai">Saída</th></tr>' +
-      '<tr><th>#</th><th>Data</th><th>DS destino</th><th>Vehicle ID</th><th>Pacotes</th><th>Sacas</th><th>Bipes</th><th>Duração</th><th>Meta</th><th>Prevista</th><th>Real</th><th>Status</th></tr></thead>';
+    t.innerHTML = `<thead><tr><th colspan="${todos ? 7 : 6}">Rota</th><th colspan="3" class="pd-car">Carregamento</th><th colspan="3" class="pd-sai">Saída</th></tr>` +
+      `<tr><th>#</th>${todos ? '<th>DC</th>' : ''}<th>Data</th><th>DS destino</th><th>Vehicle ID</th><th>Pacotes</th><th>Sacas</th><th>Bipes</th><th>Duração</th><th>Meta</th><th>Prevista</th><th>Real</th><th>Status</th></tr></thead>`;
     const tb = el('tbody', '');
     const barra = (v, max, txt, cls) => { const td = el('td', 'pd-barra ' + cls); const s = el('span', ''); s.style.width = `${Math.round((v / max) * 100)}%`; td.append(s, el('b', '', txt)); return td; };
     linhas.forEach((l, i) => {
       const tr = el('tr', '');
-      tr.append(el('td', '', String(i + 1)), el('td', '', dm(l.data)), el('td', 'pd-ds', l.ds), el('td', 'pd-vid', l.veiculo || '—'),
+      tr.append(el('td', '', String(i + 1)));
+      if (todos) tr.append(el('td', 'pd-vid', l.dc));
+      tr.append(el('td', '', dm(l.data)), el('td', 'pd-ds', l.ds), el('td', 'pd-vid', l.veiculo || '—'),
         barra(l.pacotes, maxPac, PT.fmt(l.pacotes, 'int'), 'azul'), el('td', 'num', PT.fmt(l.sacas, 'int')),
         el('td', 'pd-bipes', `${dm(l.primeiro)} ${hora(l.primeiro)} → ${hora(l.ultimo)}`), barra(l.dur, maxDur, hm(l.dur), 'laranja'),
         el('td', l.dur <= metaMin ? 'pd-ok' : 'pd-atraso', l.dur <= metaMin ? '✓' : '✗'),
         el('td', '', l.prevista ? hora(l.prevista) : '—'), el('td', '', l.real ? hora(l.real) : ''), el('td', 'pd-st ' + l.st[1], l.st[0]));
       tb.append(tr);
     });
-    if (!linhas.length) { const tr = el('tr', ''); const td = el('td', 'pt-note', 'Sem rotas nesse período.'); td.colSpan = 12; tr.append(td); tb.append(tr); }
+    if (!linhas.length) { const tr = el('tr', ''); const td = el('td', 'pt-note', 'Sem rotas nesse período.'); td.colSpan = todos ? 13 : 12; tr.append(td); tb.append(tr); }
     t.append(tb);
     const cr = el('div', 'pt-card pd-c-rotas');
     cr.append(el('h3', '', `Rotas — ${dc}`), (() => { const w = el('div', 'pt-tbl-wrap'); w.append(t); return w; })());
@@ -168,7 +171,7 @@
 
     if (visao === 'rotas') {
       const ctl2 = el('div', 'pt-controls pd-filtros2');
-      const sDc = el('select', 'dash-select'); DCS.forEach((d) => { const o = el('option', '', d); o.value = d; if (d === dcRotas) o.selected = true; sDc.append(o); });
+      const sDc = el('select', 'dash-select'); [['Todos', 'Todos'], ...DCS.map((d) => [d, d])].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (v === dcRotas) o.selected = true; sDc.append(o); });
       sDc.addEventListener('change', () => { dcRotas = sDc.value; dash.render(); });
       const sOrd = el('select', 'dash-select'); [['inicio', 'Início'], ['pacotes', 'Pacotes'], ['status', 'Atraso']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (v === ordem) o.selected = true; sOrd.append(o); });
       sOrd.addEventListener('change', () => { ordem = sOrd.value; dash.render(); });

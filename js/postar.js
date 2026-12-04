@@ -29,7 +29,15 @@
   // abas que postam MAIS DE UM print (o bot troca a visão sozinho antes de cada captura, pelo texto do botão)
   const VISTAS = {
     offloading: ['Visão diária', 'Pacotes por hora'],
+    pontualidade: ['Por DC', 'Rotas e DS'],
   };
+  // ajustes extras depois de trocar a visão, antes do print (ex.: pôr o filtro de DC em "Todos")
+  async function prepararVista(aba, s, sec) {
+    if (aba === 'pontualidade' && s === 'Rotas e DS') {
+      const sel = [...sec.querySelectorAll('select.dash-select')].find((x) => [...x.options].some((o) => o.value === 'Todos'));
+      if (sel && sel.value !== 'Todos') { sel.value = 'Todos'; sel.dispatchEvent(new Event('change', {bubbles: true})); await espera(700); }
+    }
+  }
 
   async function capturar(sec) {
     const fundo = getComputedStyle(document.body).backgroundColor || '#0b1020';
@@ -80,6 +88,7 @@
         if (s) {
           const b2 = [...sec.querySelectorAll('.pt-seg button')].find((x) => x.textContent.trim() === s);
           if (b2 && b2.getAttribute('aria-pressed') !== 'true') { b2.click(); await espera(700); } // deixa renderizar os gráficos
+          await prepararVista(aba, s, sec); // ajustes pós-troca (ex.: filtro DC = Todos na Pontualidade)
         }
         imagens.push(await capturar(sec));
       }
