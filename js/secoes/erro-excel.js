@@ -101,16 +101,28 @@
     ctl.append(lab, seg, segV, bt);
     if (pnl) ctl.append(pnl);
 
-    // visão Tendência: histórico diário por DC + barras semanais (terça a segunda)
+    // visão Tendência: um card por DC, gráfico de linha na cor do DC (histórico diário e semanal)
     if (vista === 'tendencia') {
-      const boxDia = el('div', 'er-graf'), boxSem = el('div', 'er-graf');
-      const c1 = el('div', 'pt-card'); c1.append(el('h3', '', 'Tendência diária — erros por dia e DC'), boxDia);
-      const c2 = el('div', 'pt-card'); c2.append(el('h3', '', 'Tendência semanal — terça a segunda'), boxSem);
-      box.replaceChildren(ctl, c1, c2); // no DOM antes de desenhar (largura correta)
-      const diaDC = (dc) => d3.rollups(E.filter((r) => r.dc === dc), (v) => d3.sum(v, (x) => x.n), (r) => r.data).map(([d, nn]) => ({x: PT.parse(d), y: nn})).sort((a, b) => a.x - b.x);
-      PT.line(boxDia, {series: DCS.map((dc) => ({name: dc, color: COR[dc], pts: diaDC(dc)})), yFmt: (v) => PT.fmt(v, 'int'), aria: 'Erros de triagem por dia e DC'});
+      const gridDia = el('div', 'er-tend'), gridSem = el('div', 'er-tend');
+      const alvos = DCS.map((dc) => {
+        const mk = (titulo, sub) => {
+          const c = el('div', 'er-tend-card'); c.style.setProperty('--cor', COR[dc]);
+          c.append(el('div', 'er-tend-h', `${dc} · ${titulo}`), el('div', 'er-tend-s', sub));
+          const g = el('div', 'er-graf'); c.append(g); return {c, g};
+        };
+        const a = mk('Histórico diário', 'Erros de triagem por dia');
+        const b = mk('Histórico semanal', 'Por semana (terça a segunda)');
+        gridDia.append(a.c); gridSem.append(b.c);
+        return {dc, gDia: a.g, gSem: b.g};
+      });
+      box.replaceChildren(ctl, gridDia, gridSem); // no DOM antes de desenhar (largura correta)
       const semanas = [...new Set(E.map((r) => terca(r.data)))].sort();
-      PT.bars(boxSem, {cats: semanas.map((s) => `${PT.dData(s)}–${PT.dData(soma(s, 6))}`), series: DCS.map((dc) => ({name: dc, color: COR[dc], vals: semanas.map((s) => d3.sum(E.filter((r) => r.dc === dc && terca(r.data) === s), (x) => x.n))})), yFmt: (v) => PT.fmt(v, 'int'), integer: true, aria: 'Erros de triagem por semana (terça a segunda)'});
+      alvos.forEach(({dc, gDia, gSem}) => {
+        const pts = d3.rollups(E.filter((r) => r.dc === dc), (v) => d3.sum(v, (x) => x.n), (r) => r.data).map(([d, nn]) => ({x: PT.parse(d), y: nn})).sort((a, b) => a.x - b.x);
+        PT.line(gDia, {series: [{name: dc, color: COR[dc], pts}], h: 180, yFmt: (v) => PT.fmt(v, 'int'), aria: `Erros de triagem por dia — ${dc}`});
+        const sp = semanas.map((s) => ({x: PT.parse(s), y: d3.sum(E.filter((r) => r.dc === dc && terca(r.data) === s), (x) => x.n), extra: `${PT.dData(s)}–${PT.dData(soma(s, 6))}`}));
+        PT.line(gSem, {series: [{name: dc, color: COR[dc], pts: sp}], h: 180, yFmt: (v) => PT.fmt(v, 'int'), aria: `Erros de triagem por semana — ${dc}`});
+      });
       return;
     }
 

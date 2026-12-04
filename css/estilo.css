@@ -1004,3 +1004,10 @@ body.modo-tv .postar-btn { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .an-confete, .fogo { display: none; } }
 
 .er-graf { width: 100%; margin-top: 6px; }
+.er-tend { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: var(--cds-gap-md); align-items: start; margin-top: 8px; }
+.er-tend + .er-tend { margin-top: var(--cds-gap-md); }
+.er-tend-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-top: 3px solid var(--cor); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.er-tend-card .er-tend-h { font-weight: var(--cds-font-weight-medium); display: flex; align-items: center; gap: 8px; }
+.er-tend-card .er-tend-h::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); flex: none; }
+.er-tend-card .er-tend-s { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 2px 0 2px; }
+.er-tend-card .pt-legend { display: none; }
