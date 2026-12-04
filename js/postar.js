@@ -33,7 +33,11 @@
 
   async function capturar(sec) {
     const fundo = getComputedStyle(document.body).backgroundColor || '#0b1020';
-    const fora = (n) => !(n.classList && (n.classList.contains('postar-btn') || n.classList.contains('tv-btn') || n.classList.contains('chat-btn') || n.classList.contains('chat-painel') || n.classList.contains('tt-pilha')));
+    // não entram no print: botões/chat do site e TODOS os enfeites sazonais (natal, ano novo, neve, etc.)
+    const ignorar = ['postar-btn', 'tv-btn', 'tv-wrap', 'chat-btn', 'chat-painel', 'tt-pilha',
+      'natal-fita', 'natal-arvore', 'neve-site', 'treno', 'rappel', 'espia',
+      'an-fita', 'an-tag', 'an-confete', 'an-floco', 'confete', 'fogo', 'an-faixa'];
+    const fora = (n) => !(n.classList && ignorar.some((c) => n.classList.contains(c)));
     const rp = Math.min(1.8, (window.devicePixelRatio || 1) + 0.3);
     // margem temporária só pra não cortar a borda dos cards; sem forçar largura (pra não mudar o que está na tela)
     sec.classList.add('pt-capturando');
