@@ -181,6 +181,7 @@
   const tvIrPara = (secId, i) => tvIr(secId, (seg) => { const bs = [...seg.querySelectorAll('button')]; return bs[i] || bs[0]; });
   const tvIrDC = (secId, dc) => tvIr(secId, (seg) => [...seg.querySelectorAll('button')].find((x) => x.textContent.trim() === dc));
   let tvSlots = [], tvIdx = -1, tvSemOp = false;
+  let tvModo = 'ambos'; // 'ambos' | 'recebimento' (só descarregamento) | 'expedicao'
   let tvComercial = null, tvSelo = null, tvComAtivo = false, tvCheck = 0;
   let tvTransicao = null, tvAtualKey = '';
   // ----- neve do clima natalino (reutilizavel: comercial e transicao) -----
@@ -201,8 +202,8 @@
     if (typeof window.aovivoAtivos !== 'function') { tvSlots = []; return; }
     try {
       const at = await window.aovivoAtivos(), s = [];
-      (at.aovivo || []).forEach((dc) => s.push({sec: 'aovivo', dc}));
-      (at.expedicao || []).forEach((dc) => s.push({sec: 'expedicao', dc}));
+      if (tvModo !== 'expedicao') (at.aovivo || []).forEach((dc) => s.push({sec: 'aovivo', dc}));
+      if (tvModo !== 'recebimento') (at.expedicao || []).forEach((dc) => s.push({sec: 'expedicao', dc}));
       tvSlots = s; tvSemOp = s.length === 0;
     } catch (e) { /* mantém a lista anterior */ }
   }
@@ -270,22 +271,12 @@
     else tvIrDC(slot.sec, slot.dc);
     tvAtualKey = chave;
   }
-  // No Modo TV, encaixa o painel do Ao Vivo inteiro (cards + gráfico + operadores) na tela, sem cortar
-  function ajustaEscalaTV() {
-    if (!document.body.classList.contains('modo-tv')) return;
-    const p = document.querySelector('.av-painel');
-    if (!p) return;
-    p.style.transform = 'none';
-    const dispoH = window.innerHeight - p.getBoundingClientRect().top - 20;
-    const dispoW = (p.parentElement || p).clientWidth;
-    let k = Math.min(1.22, dispoH / (p.scrollHeight || 1), dispoW / (p.scrollWidth || 1));
-    if (!isFinite(k) || k <= 0) k = 1;
-    p.style.transform = 'scale(' + k.toFixed(3) + ')';
-  }
-  window.addEventListener('resize', ajustaEscalaTV);
-  function modoTV(ligar) {
+  function modoTV(ligar, mo) {
     if (ligar) {
-      if (!secAoVivo()) { const t = document.querySelector('.pt-tab[data-tab="aovivo"]'); if (t) t.click(); }
+      tvModo = mo || 'ambos';
+      // garante que uma aba Ao Vivo/Expedição esteja aberta (a que combina com o modo)
+      const abaAlvo = tvModo === 'expedicao' ? 'expedicao' : 'aovivo';
+      if (!secAoVivo()) { const t = document.querySelector(`.pt-tab[data-tab="${abaAlvo}"]`); if (t) t.click(); }
       document.body.classList.add('modo-tv');
       const alvo = document.documentElement;
       if (alvo.requestFullscreen && !document.fullscreenElement) alvo.requestFullscreen().catch(() => {});
@@ -301,17 +292,15 @@
         const titulo = '📺 ' + (nome ? nome + (dcAtual() ? ' · ' + dcAtual() : '') : 'Modo TV');
         tvAviso.replaceChildren(el('span', 'tv-live', titulo), el('span', '', `próximo em ${tvFalta}s`), sair);
       };
-      tvIdx = -1; setTimeout(() => { proximoTV().then(atualiza); setTimeout(ajustaEscalaTV, 300); }, 60);
+      tvIdx = -1; setTimeout(() => { proximoTV().then(atualiza); }, 60);
       atualiza();
       tvTimer = setInterval(() => {
         if (tvComAtivo) { tvCheck--; if (tvCheck <= 0) { tvCheck = 8; proximoTV(); } }  // comercial: espia a operação a cada ~8s
         else { tvFalta--; if (tvFalta <= 0) { tvFalta = TV_SEG; proximoTV(); } }
         atualiza();
-        ajustaEscalaTV();
       }, 1000);
     } else {
       document.body.classList.remove('modo-tv');
-      const p = document.querySelector('.av-painel'); if (p) p.style.transform = '';
       clearInterval(tvTimer); tvTimer = null;
       tvComAtivo = false;
       if (tvComercial) { tvComercial.remove(); tvComercial = null; }
@@ -326,10 +315,23 @@
   function botoesTV() {
     ['aovivo', 'expedicao'].forEach((id) => {
       const cab = document.querySelector(`#${id} .pt-sec-head`);
-      if (!cab || cab.querySelector('.tv-btn')) return;
-      const b = el('button', 'tv-btn', '📺 Modo TV'); b.type = 'button'; b.title = 'Tela cheia para a TV: passa sozinho por Recebimento e Expedição, DC a DC, a cada 30 s';
-      b.addEventListener('click', () => modoTV(true));
-      cab.append(b);
+      if (!cab || cab.querySelector('.tv-wrap')) return;
+      const wrap = el('div', 'tv-wrap');
+      const b = el('button', 'tv-btn', '📺 Modo TV ▾'); b.type = 'button'; b.title = 'Tela cheia para a TV';
+      const menu = el('div', 'tv-menu');
+      const opc = (txt, mo, dica) => {
+        const o = el('button', 'tv-menu-item', txt); o.type = 'button'; o.title = dica || '';
+        o.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.remove('aberto'); modoTV(true, mo); });
+        return o;
+      };
+      menu.append(
+        opc('📺 Ambos (Recebimento + Expedição)', 'ambos', 'Passa por Recebimento e Expedição, DC a DC, a cada 30 s'),
+        opc('📥 Só Recebimento', 'recebimento', 'Só descarregamento e consolidação, DC a DC'),
+        opc('🚚 Só Expedição', 'expedicao', 'Só carregamento, DC a DC'));
+      b.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('aberto'); });
+      document.addEventListener('click', () => menu.classList.remove('aberto'));
+      wrap.append(b, menu);
+      cab.append(wrap);
     });
   }
 

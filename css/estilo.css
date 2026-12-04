@@ -704,11 +704,18 @@ html, body { margin: 0; background: var(--color-bg); }
 /* Modo TV */
 .tv-btn { align-self: center; margin-left: auto; font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(120deg, #001A5E, #1546c4); border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; box-shadow: 0 6px 16px rgba(0,26,94,.25); transition: transform .18s; }
 .tv-btn:hover { transform: translateY(-2px); }
+.tv-wrap { position: relative; align-self: center; margin-left: auto; }
+.tv-wrap .tv-btn { margin-left: 0; }
+.tv-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; display: none; flex-direction: column; min-width: 250px; background: var(--color-panel, #fff); border: 1px solid rgba(0,0,0,.12); border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.22); padding: 4px; }
+.tv-menu.aberto { display: flex; }
+.tv-menu-item { font: inherit; font-size: 13px; font-weight: 600; text-align: left; color: var(--color-fg, #111); background: transparent; border: 0; border-radius: 8px; padding: 10px 12px; cursor: pointer; white-space: nowrap; }
+.tv-menu-item:hover { background: rgba(21,70,196,.10); }
+body.modo-tv .tv-wrap { display: none !important; }
 .pt-sec-head:has(.tv-btn) { display: flex; gap: 16px; align-items: center; }
 body.modo-tv .pt { grid-template-columns: minmax(0, 1fr); }
 body.modo-tv .pt-side, body.modo-tv .pt-online, body.modo-tv .chat-btn, body.modo-tv .chat-painel, body.modo-tv .tv-btn, body.modo-tv .topo-btn, body.modo-tv .menu-toggle, body.modo-tv .av-filtros .av-refresh, body.modo-tv .av-filtros .av-acordar { display: none !important; }
 body.modo-tv .pt-main { padding: 18px 26px; }
-body.modo-tv .av-painel { transform-origin: top center; transition: transform .25s ease; }
+body.modo-tv .av-painel { zoom: 1.18; }
 body.modo-tv .pt-sec-head h2 { font-size: 28px; }
 .tv-aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; border-radius: 999px; background: rgba(0,26,94,.92); color: #fff; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .tv-live { font-weight: 700; color: #FFC000; }
