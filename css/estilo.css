@@ -1002,3 +1002,5 @@ body.modo-tv .postar-btn { display: none !important; }
 .an-faixa-top { font-weight: 800; font-size: 20px; letter-spacing: .5px; }
 .an-faixa-sub { font-weight: 600; font-size: 11px; color: #FFC000; }
 @media (prefers-reduced-motion: reduce) { .an-confete, .fogo { display: none; } }
+
+.er-graf { width: 100%; margin-top: 6px; }

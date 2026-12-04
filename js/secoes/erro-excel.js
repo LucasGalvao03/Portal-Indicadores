@@ -6,7 +6,7 @@
   const ISO = (d) => d.toISOString().slice(0, 10);
   const soma = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return ISO(t); };
   const terca = (d) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 5) % 7)); return ISO(t); };
-  let diaEscolhido = null, periodo = 'dia';
+  let diaEscolhido = null, periodo = 'dia', vista = 'erros';
   const perSt = PERIODO.estado();
 
   const somaErros = (E, dentro, dc) => E.reduce((s, r) => s + (dentro(r.data) && (!dc || r.dc === dc) ? r.n : 0), 0);
@@ -92,8 +92,27 @@
     bt.type = 'button';
     bt.addEventListener('click', () => baixar(E, cobre, de, ate));
     const pnl = PERIODO.painel(periodo, datas, perSt, () => dash.render());
-    ctl.append(lab, seg, bt);
+    const segV = el('div', 'pt-seg');
+    [['erros', 'Erros do dia'], ['tendencia', 'Tendência']].forEach(([v, t]) => {
+      const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(vista === v));
+      b.addEventListener('click', () => { vista = v; dash.render(); });
+      segV.append(b);
+    });
+    ctl.append(lab, seg, segV, bt);
     if (pnl) ctl.append(pnl);
+
+    // visão Tendência: histórico diário por DC + barras semanais (terça a segunda)
+    if (vista === 'tendencia') {
+      const boxDia = el('div', 'er-graf'), boxSem = el('div', 'er-graf');
+      const c1 = el('div', 'pt-card'); c1.append(el('h3', '', 'Tendência diária — erros por dia e DC'), boxDia);
+      const c2 = el('div', 'pt-card'); c2.append(el('h3', '', 'Tendência semanal — terça a segunda'), boxSem);
+      box.replaceChildren(ctl, c1, c2); // no DOM antes de desenhar (largura correta)
+      const diaDC = (dc) => d3.rollups(E.filter((r) => r.dc === dc), (v) => d3.sum(v, (x) => x.n), (r) => r.data).map(([d, nn]) => ({x: PT.parse(d), y: nn})).sort((a, b) => a.x - b.x);
+      PT.line(boxDia, {series: DCS.map((dc) => ({name: dc, color: COR[dc], pts: diaDC(dc)})), yFmt: (v) => PT.fmt(v, 'int'), aria: 'Erros de triagem por dia e DC'});
+      const semanas = [...new Set(E.map((r) => terca(r.data)))].sort();
+      PT.bars(boxSem, {cats: semanas.map((s) => `${PT.dData(s)}–${PT.dData(soma(s, 6))}`), series: DCS.map((dc) => ({name: dc, color: COR[dc], vals: semanas.map((s) => d3.sum(E.filter((r) => r.dc === dc && terca(r.data) === s), (x) => x.n))})), yFmt: (v) => PT.fmt(v, 'int'), integer: true, aria: 'Erros de triagem por semana (terça a segunda)'});
+      return;
+    }
 
     // indicadores (coluna da esquerda, como no Excel)
     const n = de === ate ? 1 : Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1;
