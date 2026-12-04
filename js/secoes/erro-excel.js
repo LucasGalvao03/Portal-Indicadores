@@ -17,7 +17,7 @@
     let cab, linhas;
     if (P && P.length) { // um pacote por linha, com o waybill
       cab = ['Data', 'DC', 'Waybill', 'DS que recebeu', 'DS correta', 'Cliente'];
-      linhas = P.filter((r) => cobre(r.data)).map((r) => [PT.dDataAno(r.data), r.dc, r.waybill ? `="${r.waybill}"` : '', r.ds_recebeu, r.ds_destino, r.cliente]);
+      linhas = P.filter((r) => cobre(r.data)).map((r) => [PT.dDataAno(r.data), r.dc, r.waybill || '', r.ds_recebeu, r.ds_destino, r.cliente]);
     } else { // enquanto a lista não existir: o resumo por DS
       cab = ['Data', 'DC', 'DS que recebeu', 'DS correta', 'Erros'];
       linhas = E.filter((r) => cobre(r.data)).map((r) => [PT.dDataAno(r.data), r.dc, r.ds_recebeu, r.ds_destino, r.n]);
