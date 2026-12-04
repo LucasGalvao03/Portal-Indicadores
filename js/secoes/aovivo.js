@@ -22,7 +22,7 @@
     'DC-PI3': {descarga: [500, 1000], consolida: [1000, 1500]}, // PI3 é menor: descarga 500/1000
   };
   const metaDe = (dc, t) => ((METAS[dc] || META_PADRAO)[t] || META_PADRAO[t]);
-  const palavraRitmo = {verde: 'a todo vapor', amarelo: 'mais ou menos', vermelho: 'devagar'};
+  const palavraRitmo = {verde: 'Produtividade Alta', amarelo: 'Produtividade Média', vermelho: 'Produtividade Baixa'};
   const emojiRitmo = {verde: '🟢', amarelo: '🟡', vermelho: '🔴'};
   // bip de alerta (som) quando a produtividade cai pro vermelho ao vivo
   let somAC = null;
@@ -385,8 +385,7 @@
       chip.append(el('b', '', nome + ': '), document.createTextNode(x.txt));
       lido.append(chip);
     });
-    out.push(st, lido);
-    // destaque do ritmo em chips próprios (só das operações em andamento), pra chamar atenção
+    // ritmo em chips próprios, encostados à direita (mesma linha do status, pra economizar espaço)
     if (modo !== 'exped') {
       const ritmos = el('div', 'av-ritmos');
       [['descarga', 'Descarga'], ['consolida', 'Consolidação']].forEach(([t, nome]) => {
@@ -395,8 +394,9 @@
         badge.append(el('span', 'av-ritmo-ic', emojiRitmo[fx]), el('span', 'av-ritmo-nome', nome + ': '), el('b', '', palavraRitmo[fx].toUpperCase()));
         ritmos.append(badge);
       });
-      if (ritmos.childNodes.length) out.push(ritmos);
+      if (ritmos.childNodes.length) lido.append(ritmos);
     }
+    out.push(st, lido);
     const errs = (A.marcas || []).filter((m) => m.erro && !/^(processando|ok)\|/.test(String(m.erro)));
     if (errs.some((m) => m.erro === 'TOKEN EXPIRADO')) out.push(el('div', 'av-aviso', 'O token do sistema iMile expirou: o robô parou de puxar dados. Atualize o TOKEN no config.py do robô e reinicie.'));
     else if (errs.length) out.push(el('div', 'av-aviso', 'O robô teve erro em: ' + errs.map((m) => ({descarga: 'descarregamento', consolida: 'consolidação', carga: 'expedição'})[m.tipo] || m.tipo).join(', ') + '. Ele tenta de novo a cada 3 min.'));
