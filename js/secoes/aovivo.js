@@ -244,12 +244,15 @@
     // estado do carro: Carregando (bipando) → Aguardando MDF-e (bipe parou) → Expedido (partida no Relatório LM, com data)
     const est = new Map(rotas.map((r) => {
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
-      const bipando = (ms(agora) - ms(r.fim)) / 60000 <= 10;                                // ainda bipando = carregando
-      if (ehDSpropria(r)) return [r, bipando ? {cls: 'agora', txt: 'Carregando'} : {cls: 'fim', txt: 'Carregado'}]; // interna: sem MDF-e/Expedido
       const v = vMatch.get(r);
+      const gap = (ms(agora) - ms(r.fim)) / 60000; // minutos desde o último bipe de carregamento
+      // terminou de carregar: COM viagem → pela conclusão do LM (loadingCompletedDate); rede de segurança se o LM não marcar: gap > 30 min.
+      // SEM viagem casada → só o bipe (gap > 10 min). Assim uma pausa curta no bipe NÃO marca como terminado.
+      const terminou = v ? (!!v.carregou || gap > 30) : (gap > 10);
+      if (ehDSpropria(r)) return [r, terminou ? {cls: 'fim', txt: 'Carregado'} : {cls: 'agora', txt: 'Carregando'}]; // interna: sem MDF-e/Expedido
       if (v && (v.saiu || v.estado_cod === 2)) return [r, {cls: 'transito', txt: `Expedido ${v.saiu ? quandoD(v.saiu) : ''}`.trim()}]; // partiu/concluído no LM
-      if (bipando) return [r, {cls: 'agora', txt: 'Carregando'}];
-      return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];                                  // bipe parou = terminou de carregar, aguardando MDF-e
+      if (!terminou) return [r, {cls: 'agora', txt: 'Carregando'}];
+      return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
@@ -347,7 +350,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. Estado pelo bipe: Carregando (bipe nos últimos 10 min) → Aguardando MDF-e (bipe parou) → Expedido, com data (partida no Relatório LM). A chegada na DS é omitida por não ser confiável.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. Carregando = bipe de carregamento; o fim (Aguardando MDF-e) vem da conclusão do Relatório LM — ramal e tronco — então uma pausa curta no bipe não marca como terminado. Expedido, com data = partida no LM. A chegada na DS é omitida por não ser confiável.'));
     return out;
   }
 
