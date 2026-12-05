@@ -50,12 +50,14 @@
   let dcSel = 'DC-PI2', modo = 'receb';
   const dcPor = {receb: 'DC-PI2', exped: 'DC-PI2'};
   const filtro = Object.fromEntries(DCS.map((d) => [d, {preset: 'hoje', ini: null, fim: null}]));
-  const dados = {}, erros = {};
+  const dados = {}, erros = {}, viagens = {};
   let atualizando = false;
   const aba = (dc) => 'AoVivo_' + dc.replace('DC-', '');
+  const abaViagens = (dc) => 'Viagens_' + dc.replace('DC-', '');
   async function carregar(dc) {
     atualizando = true;
     try { dados[dc] = JSON.parse(await window.portalLer(aba(dc))); erros[dc] = null; } catch (e) { erros[dc] = e.message; if (!dados[dc]) dados[dc] = null; }
+    try { viagens[dc] = JSON.parse(await window.portalLer(abaViagens(dc))); } catch (e) { /* viagens do LM são opcionais: sem elas o painel cai no modo antigo */ }
     atualizando = false;
     dash.render();
   }
@@ -220,11 +222,34 @@
     const rotas = [...porRota].map(([rota, n]) => ({...(info.get(rota) || {rota}), nInt: n})).sort((a, b) => String(b.fim).localeCompare(String(a.fim)));
     const placas = new Set(rotas.flatMap((r) => String(r.placas || '').split(', ').filter(Boolean)));
     const sacas = d3.sum(rotas, (r) => r.sacas || 0);
-    const estado = (r) => {
-      if (fim) return {cls: 'fim', txt: 'no período'};
-      const min = (ms(agora) - ms(r.fim)) / 60000;
-      return min <= 10 ? {cls: 'agora', txt: 'carregando agora'} : min <= 30 ? {cls: 'pausa', txt: `parada há ${Math.round(min)} min`} : {cls: 'fim', txt: 'finalizada'};
+    // viagens do Relatório LM do DC (estado real do carro) — cruza com a rota do LoadingScan pelo routeName + horário de partida
+    const VS = (!fim && Array.isArray(viagens[dcSel])) ? viagens[dcSel] : [];
+    const hora4 = (s) => (s ? s.slice(11, 13) + s.slice(14, 16) : ''); // 'HH:MM' do horário -> 'HHMM' (pra casar com o Train No)
+    const casaViagem = (r) => {
+      if (!VS.length) return null;
+      const rota = String(r.rota || ''), placasR = String(r.placas || '').split(', ').filter(Boolean);
+      let cand = VS.filter((v) => v.rota && rota.startsWith(v.rota + '-'));              // o Train No começa com a routeName
+      if (cand.length > 1) { const h = cand.filter((v) => v.plan_saida && rota.includes('-' + hora4(v.plan_saida) + '-')); if (h.length) cand = h; } // desempata pelo horário
+      if (cand.length > 1 && placasR.length) { const p = cand.filter((v) => placasR.includes(v.placa)); if (p.length) cand = p; }
+      if (!cand.length && placasR.length) cand = VS.filter((v) => placasR.includes(v.placa)); // sem prefixo: cai na placa
+      return cand[0] || null;
     };
+    const estadoReal = (v) => {
+      if (v.chegou) return {cls: 'fim', txt: `chegou ${quando(v.chegou)}`};
+      if (v.saiu) return {cls: 'transito', txt: `em trânsito · saiu ${quando(v.saiu)}`};
+      if (v.carregou) return {cls: 'pausa', txt: `carregou ${quando(v.carregou)} · aguardando sair`};
+      return {cls: 'agora', txt: `carregando${v.checkin ? ` · check-in ${v.checkin}` : ''}`};
+    };
+    const vMatch = new Map(rotas.map((r) => [r, fim ? null : casaViagem(r)]));
+    const est = new Map(rotas.map((r) => {
+      const v = vMatch.get(r);
+      if (fim) return [r, {cls: 'fim', txt: 'no período'}];
+      if (v) return [r, estadoReal(v)];                                                  // estado real do LM
+      const min = (ms(agora) - ms(r.fim)) / 60000;                                        // sem viagem no LM: palpite antigo pelo tempo sem bipe
+      return [r, min <= 10 ? {cls: 'agora', txt: 'carregando agora'} : min <= 30 ? {cls: 'pausa', txt: `parada há ${Math.round(min)} min`} : {cls: 'fim', txt: 'finalizada'}];
+    }));
+    const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
+    const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
     const c = el('div', 'av-dc av-exp');
     const h = el('div', 'av-dc-h');
     h.append(el('span', '', `🚚 ${dcSel} · Expedição · ${dm(de)} ${de.slice(11, 16)} → ${fim ? `${dm(ate)} ${ate.slice(11, 16)}` : 'agora'}`), el('span', 'av-ult ' + (fim ? '' : sit.cls), fim ? (car.fim ? `último bipe ${quando(car.fim)}` : 'sem bipes no intervalo') : sit.txt));
@@ -240,7 +265,7 @@
     );
     c.append(h, k);
     // rotas carregando agora
-    const agoraR = fim ? [] : rotas.filter((r) => estado(r).cls !== 'fim');
+    const agoraR = fim ? [] : rotas.filter((r) => ['agora', 'pausa'].includes(estado(r).cls));
     if (!fim) {
       c.append(el('div', 'av-sub', 'Rotas no pátio agora'));
       if (!agoraR.length) c.append(el('p', 'pt-note av-patio-vazio', sit.cls === 'cinza'
@@ -252,7 +277,8 @@
       agoraR.forEach((r) => {
         const e = estado(r), x = el('div', 'av-rota ' + e.cls);
         const topo = el('div', 'av-rota-h'); const nr = el('b', '', r.rota); nr.title = r.rota; topo.append(nr, el('span', 'av-rota-st', e.txt));
-        const pl = el('div', 'av-rota-pl'); pl.append(el('span', 'av-placa', r.placas || 'sem placa'), document.createTextNode(r.motoristas ? ` · ${r.motoristas}` : ''));
+        const mot = motoristaDe(r);
+        const pl = el('div', 'av-rota-pl'); pl.append(el('span', 'av-placa', r.placas || 'sem placa'), document.createTextNode(mot ? ` · ${mot}` : ''));
         const nums = el('div', 'av-rota-n');
         nums.append(el('span', '', `📦 ${int(r.nInt)}`), el('span', '', `🎒 ${int(r.sacas || 0)} sacas`), el('span', '', `⏱ ${hhmm((ms(r.fim) - ms(r.ini)) / 60000)}`));
         x.append(topo, pl, el('div', 'av-rota-ds', '→ ' + (r.ds || '—')), nums, el('div', 'av-rota-op', '👷 ' + (r.operadores || '—')));
@@ -261,13 +287,14 @@
       c.append(g);
     }
     // veículos já finalizados passando na tela (faixa deslizante)
-    const fins = fim ? rotas : rotas.filter((r) => estado(r).cls === 'fim');
+    const fins = fim ? rotas : rotas.filter((r) => ['transito', 'fim'].includes(estado(r).cls));
     if (fins.length) {
-      c.append(el('div', 'av-sub', `Veículos finalizados (${fins.length})`));
+      c.append(el('div', 'av-sub', fim ? `Veículos finalizados (${fins.length})` : `Já saíram do pátio (${fins.length})`));
       const fx = el('div', 'av-marquee'), trilho = el('div', 'av-marq-trilho');
-      const fchip = (r) => { const z = el('div', 'av-fchip');
+      const fchip = (r) => { const z = el('div', 'av-fchip'); const e = estado(r);
         z.append(el('span', 'av-fplaca', r.placas || 'sem placa'), el('span', 'av-frota', r.rota), el('span', 'av-fn', `📦 ${int(r.nInt)}`));
-        z.title = `${r.rota} · ${r.placas || 'sem placa'} · ${int(r.nInt)} pacotes · ${int(r.sacas || 0)} sacas`;
+        if (e.cls === 'transito' || e.cls === 'fim') z.append(el('span', 'av-tag ' + e.cls, e.txt));
+        z.title = `${r.rota} · ${r.placas || 'sem placa'} · ${int(r.nInt)} pacotes · ${int(r.sacas || 0)} sacas · ${e.txt}`;
         return z; };
       [...fins, ...fins].forEach((r) => trilho.append(fchip(r))); // dobrado = rolagem contínua
       fx.append(trilho); c.append(fx);
@@ -288,7 +315,7 @@
       const tbody = el('tbody');
       rotas.forEach((r) => {
         const e = estado(r), tr = el('tr');
-        [r.rota, r.placas || '—', r.motoristas || '—', r.ds || '—', int(r.nInt), int(r.sacas || 0), quando(r.ini), quando(r.fim), hhmm((ms(r.fim) - ms(r.ini)) / 60000)].forEach((v, i) => tr.append(el('td', i >= 4 && i <= 5 ? 'n' : '', v)));
+        [r.rota, r.placas || '—', motoristaDe(r) || '—', r.ds || '—', int(r.nInt), int(r.sacas || 0), quando(r.ini), quando(r.fim), hhmm((ms(r.fim) - ms(r.ini)) / 60000)].forEach((v, i) => tr.append(el('td', i >= 4 && i <= 5 ? 'n' : '', v)));
         const s = el('td'); s.append(el('span', 'av-tag ' + e.cls, e.txt)); tr.append(s);
         tbody.append(tr);
       });
@@ -298,7 +325,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. "Carregando agora" = bipe nos últimos 10 min.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado do carro (carregou → saiu → chegou e o check-in do motorista) vem do Relatório LM; sem viagem casada, cai no "carregando agora" = bipe nos últimos 10 min.'));
     return out;
   }
 

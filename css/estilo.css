@@ -635,6 +635,9 @@ html, body { margin: 0; background: var(--color-bg); }
 .av-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(154,164,184,.2); }
 .av-tag.agora { background: rgba(34,197,94,.18); color: #1a9a55; }
 .av-tag.pausa { background: rgba(245,158,11,.18); color: #b47800; }
+.av-tag.transito { background: rgba(59,130,246,.18); color: #2563eb; }
+.av-rota.transito::before { background: #3b82f6; }
+.av-rota.transito .av-rota-st { color: #2563eb; }
 .av-ranks.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (max-width: 1050px) { .av-ranks.dois { grid-template-columns: minmax(0, 1fr); } }
 .av-patio-vazio { margin: 4px 12px 12px; }
