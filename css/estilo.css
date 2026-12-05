@@ -1012,4 +1012,5 @@ body.modo-tv .postar-btn { display: none !important; }
 .av-uuid.ok { color: #51cf66; border-color: #51cf66; }
 .av-uuid.ok::after { content: ' ✓ copiado'; font-size: 10px; }
 .av-rota-uuid { font-size: 11px; color: var(--color-fg-muted); margin-top: 3px; }
+.av-rota-ck { font-size: 11px; color: var(--color-fg-muted); margin-top: 3px; }
 .av-uuid-td { white-space: nowrap; }

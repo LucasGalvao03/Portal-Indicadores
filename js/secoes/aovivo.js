@@ -295,6 +295,7 @@
         const topo = el('div', 'av-rota-h'); const nr = el('b', '', v.rota || v.uuid); nr.title = v.uuid; topo.append(nr, el('span', 'av-rota-st', 'aguardando carregamento'));
         const pl = el('div', 'av-rota-pl'); pl.append(el('span', 'av-placa', v.placa || 'sem placa'), document.createTextNode(v.motorista ? ` · ${v.motorista}` : ''));
         x.append(topo, pl, el('div', 'av-rota-ds', '→ ' + (v.ds || '—')));
+        if (v.chegada_dc) x.append(el('div', 'av-rota-ck', '🕒 check-in no DC: ' + quandoD(v.chegada_dc)));
         const ut = uuidTag(v.uuid); if (ut) { const uw = el('div', 'av-rota-uuid'); uw.append('UUID: ', ut); x.append(uw); }
         gc.append(x);
       });
