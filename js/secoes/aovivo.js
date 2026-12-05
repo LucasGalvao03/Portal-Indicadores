@@ -235,19 +235,15 @@
       return cand[0] || null;
     };
     const quandoD = (s) => (s ? `${dm(s)} ${s.slice(11, 16)}` : '—'); // sempre com data: DD/MM HH:MM
-    const estadoReal = (v) => {
-      // a chegada do LM não é confiável (auto-preenchida no check-in), então o estado "saiu" mostra a saída do DC + data
-      if (v.saiu) return {cls: 'transito', txt: `saiu do DC ${quandoD(v.saiu)}`};
-      if (v.carregou) return {cls: 'pausa', txt: `carregou ${quando(v.carregou)} · aguardando sair`};
-      return {cls: 'agora', txt: `carregando${v.checkin ? ` · check-in ${v.checkin}` : ''}`};
-    };
     const vMatch = new Map(rotas.map((r) => [r, fim ? null : casaViagem(r)]));
+    // estado do carro: carregando (bipando) → aguardando MDFe (bipe parou) → saiu do DC (partida no Relatório LM, com data)
     const est = new Map(rotas.map((r) => {
-      const v = vMatch.get(r);
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
-      if (v) return [r, estadoReal(v)];                                                  // estado real do LM
-      const min = (ms(agora) - ms(r.fim)) / 60000;                                        // sem viagem no LM: palpite antigo pelo tempo sem bipe
-      return [r, min <= 10 ? {cls: 'agora', txt: 'carregando agora'} : min <= 30 ? {cls: 'pausa', txt: `parada há ${Math.round(min)} min`} : {cls: 'fim', txt: 'finalizada'}];
+      const v = vMatch.get(r);
+      if (v && v.saiu) return [r, {cls: 'transito', txt: `saiu do DC ${quandoD(v.saiu)}`}]; // deu partida no LM
+      const min = (ms(agora) - ms(r.fim)) / 60000;                                          // tempo desde o último bipe de carregamento
+      if (min <= 10) return [r, {cls: 'agora', txt: 'carregando'}];                         // ainda bipando = carregando
+      return [r, {cls: 'pausa', txt: 'aguardando MDFe'}];                                   // bipe parou = terminou de carregar, aguardando MDFe
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
@@ -271,7 +267,7 @@
       c.append(el('div', 'av-sub', 'Rotas no pátio agora'));
       if (!agoraR.length) c.append(el('p', 'pt-note av-patio-vazio', sit.cls === 'cinza'
         ? 'O robô ainda está alcançando o horário atual — as rotas em carregamento aparecem aqui assim que ele chegar em agora.'
-        : 'Nenhuma rota sendo carregada agora (sem bipe de carregamento nos últimos 30 min).'));
+        : 'Nenhuma rota no pátio agora (carregando ou aguardando MDFe).'));
     }
     if (agoraR.length) {
       const g = el('div', 'av-patio');
@@ -326,7 +322,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado do carro (carregou → saiu do DC, com data, e o check-in do motorista) vem do Relatório LM; a chegada é omitida por não ser confiável. Sem viagem casada, cai no "carregando agora" = bipe nos últimos 10 min.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado segue o bipe de carregamento: carregando (bipe nos últimos 10 min) → aguardando MDFe (bipe parou) → saiu do DC, com data (partida no Relatório LM). A chegada na DS é omitida por não ser confiável.'));
     return out;
   }
 
