@@ -74,12 +74,19 @@
     return 'verde';
   }
   window.aovivoAtivos = async function () {
-    await Promise.all(DCS.map(async (d) => { try { dados[d] = JSON.parse(await window.portalLer(aba(d))); } catch (e) { /* mantém o que já tem */ } }));
+    await Promise.all(DCS.map(async (d) => {
+      try { dados[d] = JSON.parse(await window.portalLer(aba(d))); } catch (e) { /* mantém o que já tem */ }
+      try { viagens[d] = JSON.parse(await window.portalLer(abaViagens(d))); } catch (e) { /* opcional */ }
+    }));
     const agora = agoraL(), ativo = {aovivo: [], expedicao: []};
+    const janIni = agora.slice(0, 10) + ' 00:00', janFim = soma(janIni, 1800); // hoje 00:00 → amanhã 06:00
+    // DC com carro aguardando carregamento (Waiting Departure no LM, nascido no DC) também é "ativo" na expedição → entra no Modo TV
+    const temAguardando = (d) => Array.isArray(viagens[d]) && viagens[d].some((v) => v.estado_cod === 5 && !v.saiu
+      && (!v.origem || v.origem === d) && v.plan_saida && v.plan_saida.slice(0, 16) >= janIni && v.plan_saida.slice(0, 16) <= janFim);
     DCS.forEach((d) => {
       const A = dados[d];
       if (sitClasse(A, 'descarga', agora) === 'verde' || sitClasse(A, 'consolida', agora) === 'verde') ativo.aovivo.push(d);
-      if (sitClasse(A, 'carga', agora) === 'verde') ativo.expedicao.push(d);
+      if (sitClasse(A, 'carga', agora) === 'verde' || temAguardando(d)) ativo.expedicao.push(d);
     });
     return ativo;
   };
