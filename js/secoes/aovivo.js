@@ -268,7 +268,9 @@
     const casadas = new Set([...vMatch.values()].filter(Boolean).map((v) => v.uuid));
     const janIni = agoraL().slice(0, 10) + ' 00:00', janFim = soma(janIni, 1800); // hoje 00:00 → amanhã 06:00 (operação de hoje + madrugada)
     // 5 = Waiting Departure (motorista fez check-in no DC); só a operação de hoje/madrugada, não viagens de amanhã de dia
+    // só as que NASCEM neste DC (origem = o DC); as de passagem (origem em outro hub) não entram aqui — elas só casam no carregamento
     const chegaram = fim ? [] : VS.filter((v) => v.estado_cod === 5 && !v.saiu && !casadas.has(v.uuid)
+      && (!v.origem || v.origem === dcSel)
       && v.plan_saida && v.plan_saida.slice(0, 16) >= janIni && v.plan_saida.slice(0, 16) <= janFim);
     const c = el('div', 'av-dc av-exp');
     const h = el('div', 'av-dc-h');
