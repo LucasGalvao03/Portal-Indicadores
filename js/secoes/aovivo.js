@@ -255,7 +255,10 @@
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
     // viagens que já chegaram no DC (motorista fez check-in = "Waiting Departure") mas ainda não têm bipe de carregamento
     const casadas = new Set([...vMatch.values()].filter(Boolean).map((v) => v.uuid));
-    const chegaram = fim ? [] : VS.filter((v) => v.estado_cod === 5 && !v.saiu && !casadas.has(v.uuid)); // 5 = Waiting Departure (check-in no DC feito)
+    const janIni = agoraL().slice(0, 10) + ' 00:00', janFim = soma(janIni, 1800); // hoje 00:00 → amanhã 06:00 (operação de hoje + madrugada)
+    // 5 = Waiting Departure (motorista fez check-in no DC); só a operação de hoje/madrugada, não viagens de amanhã de dia
+    const chegaram = fim ? [] : VS.filter((v) => v.estado_cod === 5 && !v.saiu && !casadas.has(v.uuid)
+      && v.plan_saida && v.plan_saida.slice(0, 16) >= janIni && v.plan_saida.slice(0, 16) <= janFim);
     const c = el('div', 'av-dc av-exp');
     const h = el('div', 'av-dc-h');
     h.append(el('span', '', `🚚 ${dcSel} · Expedição · ${dm(de)} ${de.slice(11, 16)} → ${fim ? `${dm(ate)} ${ate.slice(11, 16)}` : 'agora'}`), el('span', 'av-ult ' + (fim ? '' : sit.cls), fim ? (car.fim ? `último bipe ${quando(car.fim)}` : 'sem bipes no intervalo') : sit.txt));
