@@ -229,7 +229,8 @@
     const casaViagem = (r) => {
       if (!VS.length) return null;
       const rota = String(r.rota || ''), placasR = String(r.placas || '').split(', ').filter(Boolean);
-      let cand = VS.filter((v) => v.rota && rota.startsWith(v.rota + '-'));              // o Train No começa com a routeName
+      // o Train No começa com a routeName — às vezes com "-", às vezes colado a números (ex. PI3: 2-GU-PI3-2-CE1-A120157)
+      let cand = VS.filter((v) => v.rota && rota.startsWith(v.rota) && !/[a-z]/i.test(rota.charAt(v.rota.length)));
       if (cand.length > 1) { const d = cand.filter((v) => v.plan_saida && rota.includes(mmdd(v.plan_saida)) && rota.includes('-' + hora4(v.plan_saida) + '-')); if (d.length) cand = d; } // desempata por DATA + horário (embutidos no Train No)
       if (cand.length > 1) { const h = cand.filter((v) => v.plan_saida && rota.includes('-' + hora4(v.plan_saida) + '-')); if (h.length) cand = h; } // só horário
       if (cand.length > 1 && placasR.length) { const p = cand.filter((v) => placasR.includes(v.placa)); if (p.length) cand = p; }
