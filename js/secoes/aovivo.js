@@ -225,12 +225,15 @@
     // viagens do Relatório LM do DC (estado real do carro) — cruza com a rota do LoadingScan pelo routeName + horário de partida
     const VS = (!fim && Array.isArray(viagens[dcSel])) ? viagens[dcSel] : [];
     const hora4 = (s) => (s ? s.slice(11, 13) + s.slice(14, 16) : ''); // 'HH:MM' do horário -> 'HHMM' (pra casar com o Train No)
+    const mmdd = (s) => (s ? s.slice(5, 7) + s.slice(8, 10) : ''); // '2026-12-04' -> '1204' (data embutida no Train No)
     const casaViagem = (r) => {
       if (!VS.length) return null;
       const rota = String(r.rota || ''), placasR = String(r.placas || '').split(', ').filter(Boolean);
       let cand = VS.filter((v) => v.rota && rota.startsWith(v.rota + '-'));              // o Train No começa com a routeName
-      if (cand.length > 1) { const h = cand.filter((v) => v.plan_saida && rota.includes('-' + hora4(v.plan_saida) + '-')); if (h.length) cand = h; } // desempata pelo horário
+      if (cand.length > 1) { const d = cand.filter((v) => v.plan_saida && rota.includes(mmdd(v.plan_saida)) && rota.includes('-' + hora4(v.plan_saida) + '-')); if (d.length) cand = d; } // desempata por DATA + horário (embutidos no Train No)
+      if (cand.length > 1) { const h = cand.filter((v) => v.plan_saida && rota.includes('-' + hora4(v.plan_saida) + '-')); if (h.length) cand = h; } // só horário
       if (cand.length > 1 && placasR.length) { const p = cand.filter((v) => placasR.includes(v.placa)); if (p.length) cand = p; }
+      if (cand.length > 1) { const p = cand.filter((v) => v.saiu || v.estado_cod === 2); if (p.length) cand = p; } // ainda empatado: prefere a que já partiu/concluiu
       if (!cand.length && placasR.length) cand = VS.filter((v) => placasR.includes(v.placa)); // sem prefixo: cai na placa
       return cand[0] || null;
     };
@@ -244,7 +247,7 @@
       const bipando = (ms(agora) - ms(r.fim)) / 60000 <= 10;                                // ainda bipando = carregando
       if (ehDSpropria(r)) return [r, bipando ? {cls: 'agora', txt: 'Carregando'} : {cls: 'fim', txt: 'Carregado'}]; // interna: sem MDF-e/Expedido
       const v = vMatch.get(r);
-      if (v && v.saiu) return [r, {cls: 'transito', txt: `Expedido ${quandoD(v.saiu)}`}];   // deu partida no LM
+      if (v && (v.saiu || v.estado_cod === 2)) return [r, {cls: 'transito', txt: `Expedido ${v.saiu ? quandoD(v.saiu) : ''}`.trim()}]; // partiu/concluído no LM
       if (bipando) return [r, {cls: 'agora', txt: 'Carregando'}];
       return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];                                  // bipe parou = terminou de carregar, aguardando MDF-e
     }));
@@ -252,7 +255,7 @@
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
     // viagens que já chegaram no DC (motorista fez check-in = "Waiting Departure") mas ainda não têm bipe de carregamento
     const casadas = new Set([...vMatch.values()].filter(Boolean).map((v) => v.uuid));
-    const chegaram = fim ? [] : VS.filter((v) => v.estado === 'Waiting Departure' && !v.saiu && !casadas.has(v.uuid));
+    const chegaram = fim ? [] : VS.filter((v) => v.estado_cod === 5 && !v.saiu && !casadas.has(v.uuid)); // 5 = Waiting Departure (check-in no DC feito)
     const c = el('div', 'av-dc av-exp');
     const h = el('div', 'av-dc-h');
     h.append(el('span', '', `🚚 ${dcSel} · Expedição · ${dm(de)} ${de.slice(11, 16)} → ${fim ? `${dm(ate)} ${ate.slice(11, 16)}` : 'agora'}`), el('span', 'av-ult ' + (fim ? '' : sit.cls), fim ? (car.fim ? `último bipe ${quando(car.fim)}` : 'sem bipes no intervalo') : sit.txt));
