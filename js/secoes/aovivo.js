@@ -234,9 +234,10 @@
       if (!cand.length && placasR.length) cand = VS.filter((v) => placasR.includes(v.placa)); // sem prefixo: cai na placa
       return cand[0] || null;
     };
+    const quandoD = (s) => (s ? `${dm(s)} ${s.slice(11, 16)}` : '—'); // sempre com data: DD/MM HH:MM
     const estadoReal = (v) => {
-      if (v.chegou) return {cls: 'fim', txt: `chegou ${quando(v.chegou)}`};
-      if (v.saiu) return {cls: 'transito', txt: `em trânsito · saiu ${quando(v.saiu)}`};
+      // a chegada do LM não é confiável (auto-preenchida no check-in), então o estado "saiu" mostra a saída do DC + data
+      if (v.saiu) return {cls: 'transito', txt: `saiu do DC ${quandoD(v.saiu)}`};
       if (v.carregou) return {cls: 'pausa', txt: `carregou ${quando(v.carregou)} · aguardando sair`};
       return {cls: 'agora', txt: `carregando${v.checkin ? ` · check-in ${v.checkin}` : ''}`};
     };
@@ -325,7 +326,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado do carro (carregou → saiu → chegou e o check-in do motorista) vem do Relatório LM; sem viagem casada, cai no "carregando agora" = bipe nos últimos 10 min.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado do carro (carregou → saiu do DC, com data, e o check-in do motorista) vem do Relatório LM; a chegada é omitida por não ser confiável. Sem viagem casada, cai no "carregando agora" = bipe nos últimos 10 min.'));
     return out;
   }
 
