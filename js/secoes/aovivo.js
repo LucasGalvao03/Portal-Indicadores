@@ -240,10 +240,10 @@
     const est = new Map(rotas.map((r) => {
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
       const v = vMatch.get(r);
-      if (v && v.saiu) return [r, {cls: 'transito', txt: `saiu do DC ${quandoD(v.saiu)}`}]; // deu partida no LM
+      if (v && v.saiu) return [r, {cls: 'transito', txt: `Expedido ${quandoD(v.saiu)}`}];   // deu partida no LM
       const min = (ms(agora) - ms(r.fim)) / 60000;                                          // tempo desde o último bipe de carregamento
-      if (min <= 10) return [r, {cls: 'agora', txt: 'carregando'}];                         // ainda bipando = carregando
-      return [r, {cls: 'pausa', txt: 'aguardando MDFe'}];                                   // bipe parou = terminou de carregar, aguardando MDFe
+      if (min <= 10) return [r, {cls: 'agora', txt: 'Carregando'}];                         // ainda bipando = carregando
+      return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];                                  // bipe parou = terminou de carregar, aguardando MDF-e
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
@@ -267,7 +267,7 @@
       c.append(el('div', 'av-sub', 'Rotas no pátio agora'));
       if (!agoraR.length) c.append(el('p', 'pt-note av-patio-vazio', sit.cls === 'cinza'
         ? 'O robô ainda está alcançando o horário atual — as rotas em carregamento aparecem aqui assim que ele chegar em agora.'
-        : 'Nenhuma rota no pátio agora (carregando ou aguardando MDFe).'));
+        : 'Nenhuma rota no pátio agora (Carregando ou Aguardando MDF-e).'));
     }
     if (agoraR.length) {
       const g = el('div', 'av-patio');
@@ -286,7 +286,7 @@
     // veículos já finalizados passando na tela (faixa deslizante)
     const fins = fim ? rotas : rotas.filter((r) => ['transito', 'fim'].includes(estado(r).cls));
     if (fins.length) {
-      c.append(el('div', 'av-sub', fim ? `Veículos finalizados (${fins.length})` : `Já saíram do pátio (${fins.length})`));
+      c.append(el('div', 'av-sub', fim ? `Veículos finalizados (${fins.length})` : `Expedidos (${fins.length})`));
       const fx = el('div', 'av-marquee'), trilho = el('div', 'av-marq-trilho');
       const fchip = (r) => { const z = el('div', 'av-fchip'); const e = estado(r);
         z.append(el('span', 'av-fplaca', r.placas || 'sem placa'), el('span', 'av-frota', r.rota), el('span', 'av-fn', `📦 ${int(r.nInt)}`));
@@ -322,7 +322,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. O estado segue o bipe de carregamento: carregando (bipe nos últimos 10 min) → aguardando MDFe (bipe parou) → saiu do DC, com data (partida no Relatório LM). A chegada na DS é omitida por não ser confiável.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. Estado pelo bipe: Carregando (bipe nos últimos 10 min) → Aguardando MDF-e (bipe parou) → Expedido, com data (partida no Relatório LM). A chegada na DS é omitida por não ser confiável.'));
     return out;
   }
 
