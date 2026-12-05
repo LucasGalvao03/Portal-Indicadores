@@ -235,14 +235,17 @@
       return cand[0] || null;
     };
     const quandoD = (s) => (s ? `${dm(s)} ${s.slice(11, 16)}` : '—'); // sempre com data: DD/MM HH:MM
+    // DS própria do DC (transferência interna): não passa por MDF-e nem "expede" — só carrega
+    const ehDSpropria = (r) => /\b(CERI|PIAI|PICI)\b/.test(String(r.ds || '').toUpperCase());
     const vMatch = new Map(rotas.map((r) => [r, fim ? null : casaViagem(r)]));
-    // estado do carro: carregando (bipando) → aguardando MDFe (bipe parou) → saiu do DC (partida no Relatório LM, com data)
+    // estado do carro: Carregando (bipando) → Aguardando MDF-e (bipe parou) → Expedido (partida no Relatório LM, com data)
     const est = new Map(rotas.map((r) => {
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
+      const bipando = (ms(agora) - ms(r.fim)) / 60000 <= 10;                                // ainda bipando = carregando
+      if (ehDSpropria(r)) return [r, bipando ? {cls: 'agora', txt: 'Carregando'} : {cls: 'fim', txt: 'Carregado'}]; // interna: sem MDF-e/Expedido
       const v = vMatch.get(r);
       if (v && v.saiu) return [r, {cls: 'transito', txt: `Expedido ${quandoD(v.saiu)}`}];   // deu partida no LM
-      const min = (ms(agora) - ms(r.fim)) / 60000;                                          // tempo desde o último bipe de carregamento
-      if (min <= 10) return [r, {cls: 'agora', txt: 'Carregando'}];                         // ainda bipando = carregando
+      if (bipando) return [r, {cls: 'agora', txt: 'Carregando'}];
       return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];                                  // bipe parou = terminou de carregar, aguardando MDF-e
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
