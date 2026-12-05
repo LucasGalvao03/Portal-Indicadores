@@ -250,6 +250,9 @@
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
+    // viagens que já chegaram no DC (motorista fez check-in = "Waiting Departure") mas ainda não têm bipe de carregamento
+    const casadas = new Set([...vMatch.values()].filter(Boolean).map((v) => v.uuid));
+    const chegaram = fim ? [] : VS.filter((v) => v.estado === 'Waiting Departure' && !v.saiu && !casadas.has(v.uuid));
     const c = el('div', 'av-dc av-exp');
     const h = el('div', 'av-dc-h');
     h.append(el('span', '', `🚚 ${dcSel} · Expedição · ${dm(de)} ${de.slice(11, 16)} → ${fim ? `${dm(ate)} ${ate.slice(11, 16)}` : 'agora'}`), el('span', 'av-ult ' + (fim ? '' : sit.cls), fim ? (car.fim ? `último bipe ${quando(car.fim)}` : 'sem bipes no intervalo') : sit.txt));
@@ -264,6 +267,19 @@
       kpi('Pacotes/hora', liquido > 0 ? int(car.n / (liquido / 60)) : '—', 'no tempo líquido'),
     );
     c.append(h, k);
+    // chegaram no DC (check-in feito) mas ainda sem bipe de carregamento — a rota vai carregar
+    if (chegaram.length) {
+      c.append(el('div', 'av-sub', `Chegaram no DC — aguardando carregamento (${chegaram.length})`));
+      const gc = el('div', 'av-patio');
+      chegaram.forEach((v) => {
+        const x = el('div', 'av-rota pausa');
+        const topo = el('div', 'av-rota-h'); const nr = el('b', '', v.rota || v.uuid); nr.title = v.uuid; topo.append(nr, el('span', 'av-rota-st', 'aguardando carregamento'));
+        const pl = el('div', 'av-rota-pl'); pl.append(el('span', 'av-placa', v.placa || 'sem placa'), document.createTextNode(v.motorista ? ` · ${v.motorista}` : ''));
+        x.append(topo, pl, el('div', 'av-rota-ds', '→ ' + (v.ds || '—')));
+        gc.append(x);
+      });
+      c.append(gc);
+    }
     // rotas carregando agora
     const agoraR = fim ? [] : rotas.filter((r) => ['agora', 'pausa'].includes(estado(r).cls));
     if (!fim) {
