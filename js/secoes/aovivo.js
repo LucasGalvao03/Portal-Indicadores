@@ -191,7 +191,7 @@
     if (!linhas.length) { c.append(el('p', 'pt-note', 'Sem dados neste intervalo.')); return c; }
     const max = linhas[0][1], ol = el('ol', 'av-lista');
     linhas.forEach(([nome, n, blocos], i) => {
-      const ritmo = blocos ? Math.round(n / (blocos * 0.25)) : 0; // pacotes ÷ (blocos de 15 min)
+      const ritmo = porHora(n, blocos * 15) || 0; // pacotes ÷ tempo ativo (blocos de 15 min), com mínimo de 1 h: antes de fechar a hora, mantém a quantidade bipada
       const nv = ritmo >= meta ? 'verde' : ritmo >= meta * 0.75 ? 'amarelo' : 'vermelho';
       const li = el('li', 'tem-ritmo'), b = el('span', 'av-barra'); b.style.width = (n / max * 100).toFixed(1) + '%';
       const dir = el('span', 'av-n');
@@ -202,7 +202,7 @@
       ol.append(li);
     });
     c.append(ol);
-    c.append(el('p', 'pt-note', `Ritmo = pacotes ÷ tempo ativo (blocos de 15 min). Meta ${meta}/h por operador.`));
+    c.append(el('p', 'pt-note', `Ritmo = pacotes ÷ tempo ativo (blocos de 15 min); até fechar 1 h, vale a quantidade bipada. Meta ${meta}/h por operador.`));
     return c;
   }
 
