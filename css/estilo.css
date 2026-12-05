@@ -1007,3 +1007,9 @@ body.modo-tv .postar-btn { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .an-confete, .fogo { display: none; } }
 
 .er-graf { width: 100%; margin-top: 6px; }
+.av-uuid { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--color-fg-muted); cursor: pointer; border-bottom: 1px dashed currentColor; white-space: nowrap; }
+.av-uuid:hover { color: var(--color-fg); }
+.av-uuid.ok { color: #51cf66; border-color: #51cf66; }
+.av-uuid.ok::after { content: ' ✓ copiado'; font-size: 10px; }
+.av-rota-uuid { font-size: 11px; color: var(--color-fg-muted); margin-top: 3px; }
+.av-uuid-td { white-space: nowrap; }

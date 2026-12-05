@@ -256,6 +256,13 @@
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
+    const uuidDe = (r) => (vMatch.get(r) || {}).uuid || '';
+    const uuidTag = (u) => { // UUID clicável (copia pro clipboard) pra consultar no sistema
+      if (!u) return null;
+      const s = el('span', 'av-uuid', u); s.title = 'Clique para copiar o UUID';
+      s.addEventListener('click', () => { try { navigator.clipboard.writeText(u); } catch (e) {} s.classList.add('ok'); setTimeout(() => s.classList.remove('ok'), 1000); });
+      return s;
+    };
     // viagens que já chegaram no DC (motorista fez check-in = "Waiting Departure") mas ainda não têm bipe de carregamento
     const casadas = new Set([...vMatch.values()].filter(Boolean).map((v) => v.uuid));
     const janIni = agoraL().slice(0, 10) + ' 00:00', janFim = soma(janIni, 1800); // hoje 00:00 → amanhã 06:00 (operação de hoje + madrugada)
@@ -285,6 +292,7 @@
         const topo = el('div', 'av-rota-h'); const nr = el('b', '', v.rota || v.uuid); nr.title = v.uuid; topo.append(nr, el('span', 'av-rota-st', 'aguardando carregamento'));
         const pl = el('div', 'av-rota-pl'); pl.append(el('span', 'av-placa', v.placa || 'sem placa'), document.createTextNode(v.motorista ? ` · ${v.motorista}` : ''));
         x.append(topo, pl, el('div', 'av-rota-ds', '→ ' + (v.ds || '—')));
+        const ut = uuidTag(v.uuid); if (ut) { const uw = el('div', 'av-rota-uuid'); uw.append('UUID: ', ut); x.append(uw); }
         gc.append(x);
       });
       c.append(gc);
@@ -307,6 +315,7 @@
         const nums = el('div', 'av-rota-n');
         nums.append(el('span', '', `📦 ${int(r.nInt)}`), el('span', '', `🎒 ${int(r.sacas || 0)} sacas`), el('span', '', `⏱ ${hhmm((ms(r.fim) - ms(r.ini)) / 60000)}`));
         x.append(topo, pl, el('div', 'av-rota-ds', '→ ' + (r.ds || '—')), nums, el('div', 'av-rota-op', '👷 ' + (r.operadores || '—')));
+        const ut = uuidTag(uuidDe(r)); if (ut) { const uw = el('div', 'av-rota-uuid'); uw.append('UUID: ', ut); x.append(uw); }
         g.append(x);
       });
       c.append(g);
@@ -335,12 +344,13 @@
     if (!rotas.length) t.append(el('p', 'pt-note', 'Sem rotas neste intervalo.'));
     else {
       const w = el('div', 'pt-tbl-wrap'), tb = el('table', 'av-tbl'), th = el('tr');
-      ['Rota', 'Placa', 'Motorista', 'Destino', 'Pacotes', 'Sacas', 'Início', 'Último bipe', 'Duração', 'Situação'].forEach((x) => th.append(el('th', '', x)));
+      ['Rota', 'Placa', 'Motorista', 'Destino', 'Pacotes', 'Sacas', 'Início', 'Último bipe', 'Duração', 'UUID', 'Situação'].forEach((x) => th.append(el('th', '', x)));
       const thead = el('thead'); thead.append(th); tb.append(thead);
       const tbody = el('tbody');
       rotas.forEach((r) => {
         const e = estado(r), tr = el('tr');
         [r.rota, r.placas || '—', motoristaDe(r) || '—', r.ds || '—', int(r.nInt), int(r.sacas || 0), quando(r.ini), quando(r.fim), hhmm((ms(r.fim) - ms(r.ini)) / 60000)].forEach((v, i) => tr.append(el('td', i >= 4 && i <= 5 ? 'n' : '', v)));
+        const uc = el('td', 'av-uuid-td'); const ut = uuidTag(uuidDe(r)); if (ut) uc.append(ut); else uc.textContent = '—'; tr.append(uc);
         const s = el('td'); s.append(el('span', 'av-tag ' + e.cls, e.txt)); tr.append(s);
         tbody.append(tr);
       });
