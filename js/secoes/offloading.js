@@ -193,21 +193,31 @@
   function painelAcum(rows, dc, diasArr, diaRef) {
     let rec = 0, con = 0, nd = 0;
     diasArr.forEach((d) => { const t = total(rows, d, d, dc); if (t.rec > 0 || t.con > 0) nd++; rec += t.rec; con += t.con; });
-    const taxa = rec ? con / rec : null, base = nd || diasArr.length;
+    // % Semana e % Mês continuam sendo a semana/mês atual (referência = último dia), como no painel diário
+    const semIni = terca(diaRef), sem = total(rows, semIni, diaRef, dc), semAnt = total(rows, soma(semIni, -7), soma(semIni, -1), dc);
+    const mesIni = window.PORTAL_MES.ini(diaRef), mes = total(rows, mesIni, diaRef, dc);
+    const mesAntIni = window.PORTAL_MES.ini(soma(mesIni, -1)), mesAnt = total(rows, mesAntIni, soma(mesIni, -1), dc);
+    const vSem = sem.taxa != null && semAnt.taxa != null ? variacao(sem.taxa, semAnt.taxa, true) : null;
+    const vMes = mes.taxa != null && mesAnt.taxa != null ? variacao(mes.taxa, mesAnt.taxa, true) : null;
     const p = el('div', 'off-dc');
     const h = el('div', 'off-dc-h');
     const nome = el('b', '', dc); nome.style.setProperty('--cor', PT.cor(dc));
     h.append(nome, el('span', 'sep', '|'), el('span', '', `Recebido x Consolidado · ${diasArr.length} dia(s) marcado(s)`));
     const corpo = el('div', 'off-dc-b');
     const kpis = el('div', 'off-kpis');
-    const kpi = (rot, valor, sub) => { const k = el('div', 'off-kpi'); k.append(el('div', 'off-kpi-h', rot), el('div', 'off-kpi-v', valor), el('div', 'off-sub', sub)); return k; };
+    const kpi = (rot, valor, sub, seta) => {
+      const k = el('div', 'off-kpi');
+      const v = el('div', 'off-kpi-v', valor);
+      if (seta) v.append(el('span', 'off-seta ' + seta.cls, seta.seta));
+      k.append(el('div', 'off-kpi-h', rot), v, sub);
+      return k;
+    };
     kpis.append(
-      kpi('Recebido (período)', PT.fmt(rec, 'int'), `${diasArr.length} dia(s) somados`),
-      kpi('Consolid. (período)', PT.fmt(con, 'int'), `dias com dados: ${nd}`),
-      kpi('% Consolidado', PT.fmt(taxa ?? 0, 'pct'), 'no período'),
-      kpi('Média/dia', base ? `${PT.fmt(rec / base, 'int')} / ${PT.fmt(con / base, 'int')}` : '0', 'recebido / consolidado'),
+      kpi('Recebido (período)', PT.fmt(rec, 'int'), el('div', 'off-sub', `${diasArr.length} dia(s) somados`)),
+      kpi('Consolid. (período)', PT.fmt(con, 'int'), el('div', 'off-sub', `dias com dados: ${nd}`)),
+      kpi('% Semana', PT.fmt(sem.taxa, 'pct'), linhaVar('Sem. ant.', semAnt.taxa != null ? PT.fmt(semAnt.taxa, 'pct') : null, vSem), vSem && vSem.seta !== '=' ? vSem : null),
+      kpi('% Mês', PT.fmt(mes.taxa, 'pct'), linhaVar('Mês ant.', mesAnt.taxa != null ? PT.fmt(mesAnt.taxa, 'pct') : null, vMes), vMes && vMes.seta !== '=' ? vMes : null),
     );
-    kpis.lastChild.querySelector('.off-kpi-v').classList.add('menor');
     const dias = []; // gráfico fixo: últimos 7 dias (semana atual), independe dos dias marcados
     for (let i = 6; i >= 0; i--) { const d = soma(diaRef, -i), t = total(rows, d, d, dc); dias.push({data: d, rec: t.rec, con: t.con, taxa: t.taxa}); }
     const g = el('div', 'pt-chart off-graf');
