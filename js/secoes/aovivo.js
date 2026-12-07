@@ -254,9 +254,11 @@
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
       const v = vMatch.get(r);
       const gap = (ms(agora) - ms(r.fim)) / 60000; // minutos desde o último bipe de carregamento
-      // terminou de carregar: COM viagem → pela conclusão do LM (loadingCompletedDate); rede de segurança se o LM não marcar: gap > 30 min.
-      // SEM viagem casada → só o bipe (gap > 10 min). Assim uma pausa curta no bipe NÃO marca como terminado.
-      const terminou = v ? (!!v.carregou || gap > 30) : (gap > 10);
+      // terminou de carregar: COM viagem → SÓ pela conclusão real do LM (loadingCompletedDate); enquanto esse
+      // campo estiver vazio, segue Carregando (uma pausa no bipe não marca como terminado).
+      // SEM viagem casada (ex.: DS interna fora do LM) → cai no bipe (gap > 10 min).
+      const concluiu = (x) => { const s = String(x || '').trim(); return !!s && s !== '-'; };
+      const terminou = v ? concluiu(v.carregou) : (gap > 10);
       if (ehDSpropria(r)) return [r, terminou ? {cls: 'fim', txt: 'Carregado'} : {cls: 'agora', txt: 'Carregando'}]; // interna: sem MDF-e/Expedido
       if (v && (v.saiu || v.estado_cod === 2)) return [r, {cls: 'transito', txt: `Expedido ${v.saiu ? quandoD(v.saiu) : ''}`.trim()}]; // partiu/concluído no LM
       if (!terminou) return [r, {cls: 'agora', txt: 'Carregando'}];
