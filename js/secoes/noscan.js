@@ -129,8 +129,9 @@
     const bx = el('button', 'nt-baixar', lista ? `⬇ Baixar base (${PT.fmt(lista.length, 'int')} pedidos)` : '⬇ Baixar base (carregando…)');
     bx.type = 'button'; bx.disabled = !lista;
     bx.addEventListener('click', () => lista && baixar(lista, ini, dia));
+    const bMulti = PERIODO.botaoMulti(periodo, dia0, perSt, (v) => { periodo = v; dash.render(); });
     const pnl = PERIODO.painel(periodo, datas, perSt, () => dash.render());
-    ctl.append(lab, seg, bx);
+    ctl.append(lab, seg, bMulti, bx);
     if (pnl) ctl.append(pnl);
 
     // cartões do topo (Nordeste II, no período)

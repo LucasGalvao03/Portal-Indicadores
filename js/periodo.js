@@ -22,6 +22,18 @@
     });
   }
 
+  // botão inline "+ Somar vários dias": entra/sai do modo "datas" (semeando o dia atual),
+  // pra ter o mesmo atalho do OffLoading dentro da visão diária dos outros indicadores
+  function botaoMulti(periodo, diaAtual, st, escolher) {
+    const on = periodo === 'datas';
+    const b = el('button', 'off-multi-b' + (on ? ' on' : ''), on ? '✓ Vários dias' : '+ Somar vários dias');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+    b.addEventListener('click', () => {
+      if (on) { escolher('dia'); } else { if (!st.dias.size && diaAtual) st.dias.add(diaAtual); escolher('datas'); }
+    });
+    return b;
+  }
+
   // painel do modo ativo (ou null para os modos nativos). st = {intDe, intAte, dias:Set}
   function painel(periodo, datas, st, aoMudar) {
     const min = datas[0], max = datas[datas.length - 1];
@@ -81,5 +93,5 @@
     return null;
   }
 
-  window.PERIODO = {segExtra, painel, cobre, deAte, estado: () => ({intDe: null, intAte: null, dias: new Set()})};
+  window.PERIODO = {segExtra, botaoMulti, painel, cobre, deAte, estado: () => ({intDe: null, intAte: null, dias: new Set()})};
 })();

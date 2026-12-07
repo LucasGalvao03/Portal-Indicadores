@@ -130,7 +130,8 @@
       b.addEventListener('click', () => { vista = v; dash.render(); });
       segV.append(b);
     });
-    ctl.append(lab, seg, segV, bt);
+    const bMulti = PERIODO.botaoMulti(periodo, dia, perSt, (v) => { periodo = v; dash.render(); });
+    ctl.append(lab, seg, bMulti, segV, bt);
     if (pnl) ctl.append(pnl);
 
     // visão Tendência: um card por DC (estilo No Tracking) — linha erros/dia com rótulo + barras do acumulado da semana

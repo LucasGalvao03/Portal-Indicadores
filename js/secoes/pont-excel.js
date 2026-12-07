@@ -165,7 +165,8 @@
     const seg = (opcoes, atual, set) => { const s = el('div', 'pt-seg'); opcoes.forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(atual === v)); b.addEventListener('click', () => { set(v); dash.render(); }); s.append(b); }); return s; };
     const segPer = seg([['dia', 'Dia'], ['semana', 'Semana (ter→seg)'], ['mes', 'Mês']], periodo, (v) => { periodo = v; });
     PERIODO.segExtra(periodo, (v) => { periodo = v; dash.render(); }).forEach((b) => segPer.append(b));
-    ctl.append(lab, segPer, seg([['dc', 'Por DC'], ['rotas', 'Rotas e DS']], visao, (v) => { visao = v; }));
+    const bMulti = PERIODO.botaoMulti(periodo, dia, perSt, (v) => { periodo = v; dash.render(); });
+    ctl.append(lab, segPer, seg([['dc', 'Por DC'], ['rotas', 'Rotas e DS']], visao, (v) => { visao = v; }), bMulti);
     const pnl = PERIODO.painel(periodo, datas, perSt, () => dash.render()); if (pnl) ctl.append(pnl);
     const info = el('p', 'pd-info', `Período: ${br(de)}${de === ate ? ' (1 dia)' : ` a ${br(ate)} (${n} dias)`}  ·  ▲▼ comparado com o período anterior  ·  Parado = pausas de mais de 30 min`);
 
