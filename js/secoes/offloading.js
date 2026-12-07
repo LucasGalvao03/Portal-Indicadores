@@ -109,14 +109,8 @@
     f.append(el('span', 'sep', '|'), el('span', 'muted', 'Mês '), el('b', '', mes));
     return f;
   };
-  // destaque "bateu a meta": brilho no card/painel + selo (80% = meta · 90% = desafio)
-  const META_OFF = 0.8, DESAFIO_OFF = 0.9;
-  function marcaMeta(alvo, taxa, cabecalho) {
-    if (taxa == null || taxa < META_OFF) return;
-    const forte = taxa >= DESAFIO_OFF;
-    alvo.classList.add('off-meta'); if (forte) alvo.classList.add('off-desafio');
-    (cabecalho || alvo).append(el('span', 'off-selo' + (forte ? ' forte' : ''), forte ? '🏆 Desafio' : '✅ Meta'));
-  }
+  // destaque "bateu a meta" de consolidação (80% = meta · 90% = desafio) — helper genérico
+  const marcaMeta = (alvo, taxa, cabecalho) => PT.marcaMeta(alvo, {valor: taxa, meta: 0.8, desafio: 0.9, cabecalho});
 
   // ----- gráfico dos últimos 7 dias: recebido e consolidado (eixo esquerdo) + % (eixo direito) -----
   function grafico(box, dias) {

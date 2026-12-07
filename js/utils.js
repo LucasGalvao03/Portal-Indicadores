@@ -214,3 +214,16 @@ window.PT.baixaCSV = (nome, cab, linhas) => {
   a.download = nome; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
+
+// destaque "bateu a meta": brilho verde (meta) / amarelo brilhante (desafio) + selo.
+// opts: {valor, meta, desafio, maior=true (maior é melhor; false = menor é melhor), cabecalho}
+window.PT.marcaMeta = (alvo, opts) => {
+  const el = window.PT.el, v = opts.valor;
+  if (v == null || !isFinite(v)) return;
+  const maior = opts.maior !== false;
+  const bate = (x) => x != null && isFinite(x) && (maior ? v >= x : v <= x);
+  if (!bate(opts.meta)) return;
+  const forte = bate(opts.desafio);
+  alvo.classList.add('meta-bate'); if (forte) alvo.classList.add('meta-forte');
+  (opts.cabecalho || alvo).append(el('span', 'meta-selo' + (forte ? ' forte' : ''), forte ? '🏆 Desafio' : '✅ Meta'));
+};

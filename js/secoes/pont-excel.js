@@ -45,7 +45,8 @@
     const a = doPeriodo(C, dc, cobre), b = doPeriodo(C, dc, cobreAnt);
     const p = el('div', 'pd-dc ' + (a.n ? '' : 'vazio'));
     const tit = de === ate ? `Dia ref. ${dm(ate)}` : `${dm(de)} a ${dm(ate)}`;
-    p.append(el('div', 'pd-dc-h', `${dc}  ·  ${tit}:  ${a.n ? `${hora(a.ini)} → ${hora(a.fim)}  (${hm(a.ativos ?? 0)})` : 'sem expedição'}`));
+    const hdr = el('div', 'pd-dc-h', `${dc}  ·  ${tit}:  ${a.n ? `${hora(a.ini)} → ${hora(a.fim)}  (${hm(a.ativos ?? 0)})` : 'sem expedição'}`);
+    p.append(hdr);
     const k4 = el('div', 'pd-k4');
     const kpi = (t, v, sub, cls) => { const k = el('div', 'pd-kpi'); k.append(el('div', 'pd-kpi-h', t), el('div', 'pd-kpi-v ' + (cls || ''), v), sub || el('div', 'pd-var', '')); return k; };
     k4.append(
@@ -65,6 +66,7 @@
     [['1º bipe', a.n ? hora(a.ini) : '—'], ['Último bipe', a.n ? hora(a.fim) : '—'], ['Parado', PT.fmt(a.parado || 0, 'pct0')], ['Maior rota', a.n ? hm(a.maior) : '—']]
       .forEach(([t, v]) => { const k = el('div', 'pd-kpi'); k.append(el('div', 'pd-kpi-h', t), el('div', 'pd-kpi-m', v)); k4b.append(k); });
     p.append(k4, k3, k4b);
+    PT.marcaMeta(p, {valor: taxa, meta: META_PRAZO, desafio: 0.98, cabecalho: hdr}); // saiu no prazo: 93% meta · 98% desafio
     return p;
   }
 

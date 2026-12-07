@@ -139,8 +139,16 @@
     porDc.forEach((r) => {
       const tr = el('tr', '');
       const barra = el('td', 'hc-barra'); const b = el('span', ''); b.style.width = `${Math.round(((r.prod || 0) / maxProd) * 100)}%`; barra.append(b, el('b', '', dec1(r.prod)));
+      const tdDc = el('td', 'hc-dc', r.dc);
+      const [mMeta, mDes] = metaDe(r.dc); // [meta, desafio] em pct/pessoa (maior é melhor)
+      if (r.prod != null && mMeta && r.prod >= mMeta) {
+        const forte = mDes && r.prod >= mDes;
+        b.style.background = forte ? 'linear-gradient(90deg,#FFE066,#FFC000)' : 'linear-gradient(90deg,#4ade80,#22c55e)';
+        tr.classList.add('hc-bateu' + (forte ? ' forte' : ''));
+        tdDc.append(el('span', 'meta-selo' + (forte ? ' forte' : ''), forte ? '🏆 Desafio' : '✅ Meta'));
+      }
       const pos = ordem.indexOf(r.dc);
-      tr.append(el('td', 'hc-dc', r.dc), el('td', 'num', int(r.vol)), el('td', 'num', r.dias || '-'), el('td', 'num', int(r.pes)), el('td', 'num', dec1(r.media)), barra, el('td', '', pos >= 0 ? `${pos + 1}º` : '-'));
+      tr.append(tdDc, el('td', 'num', int(r.vol)), el('td', 'num', r.dias || '-'), el('td', 'num', int(r.pes)), el('td', 'num', dec1(r.media)), barra, el('td', '', pos >= 0 ? `${pos + 1}º` : '-'));
       tb.append(tr);
     });
     const tf = el('tr', 'hc-total');
