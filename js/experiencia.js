@@ -213,8 +213,8 @@
     tvComercial = el('div', 'tv-intervalo');
     const v = el('video'); v.src = 'img/intervalo.mp4'; v.muted = true; v.loop = true; v.preload = 'auto';
     v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    tvComercial.append(v); montaNeve(tvComercial, 46); raiz().append(tvComercial);
-    tvSelo = el('div', 'tv-selo'); raiz().append(tvSelo);
+    tvComercial.append(v); montaNeve(tvComercial, 46); document.body.append(tvComercial);
+    tvSelo = el('div', 'tv-selo'); document.body.append(tvSelo);
   }
   function mostraSelo(txt, cls, pisca) {
     if (!tvSelo) return;
@@ -249,7 +249,7 @@
     tvTransicao = el('div', 'tv-transicao');
     const cartao = el('div', 'tv-transicao-cartao');
     cartao.append(el('div', 'tv-transicao-ico'), el('div', 'tv-transicao-dc'), el('div', 'tv-transicao-op'));
-    tvTransicao.append(cartao); montaNeve(tvTransicao, 34); raiz().append(tvTransicao);
+    tvTransicao.append(cartao); montaNeve(tvTransicao, 34); document.body.append(tvTransicao);
   }
   function mostraTransicao(sec, dc, aoCobrir) {
     montaTransicao();
@@ -280,7 +280,7 @@
       document.body.classList.add('modo-tv');
       const alvo = document.documentElement;
       if (alvo.requestFullscreen && !document.fullscreenElement) alvo.requestFullscreen().catch(() => {});
-      tvAviso = el('div', 'tv-aviso'); raiz().append(tvAviso);
+      tvAviso = el('div', 'tv-aviso'); document.body.append(tvAviso);
       const sair = el('button', 'tv-sair', '✕ Sair do Modo TV'); sair.type = 'button'; sair.addEventListener('click', () => modoTV(false));
       tvFalta = TV_SEG; tvComAtivo = false; tvAtualKey = '';
       const atualiza = () => {
