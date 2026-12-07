@@ -8,6 +8,8 @@
   let diaEscolhido = null; // null = último dia com dados
   let modo = 'dia';             // 'dia' = visão diária · 'hora' = pacotes por hora (como a aba "Por Hora" do Excel)
   let periodoOff = null;        // null = diária/hora · 'intervalo'/'datas' = visão somada do período
+  let multiDia = false;         // dentro da Visão diária: somar vários dias marcados
+  const diasSel = new Set();    // dias marcados no modo "vários dias"
   const perSt = PERIODO.estado();
   const ORDEM_H = [...Array(24)].map((_, i) => (i + 6) % 24); // o dia operacional vai das 06h às 05h
   const hh = (h) => String(h).padStart(2, '0') + 'h';
@@ -184,6 +186,30 @@
     return p;
   }
 
+  // ----- painel de um DC no modo "vários dias" (soma dos dias marcados, só KPIs) -----
+  function painelAcum(rows, dc, diasArr) {
+    let rec = 0, con = 0, nd = 0;
+    diasArr.forEach((d) => { const t = total(rows, d, d, dc); if (t.rec > 0 || t.con > 0) nd++; rec += t.rec; con += t.con; });
+    const taxa = rec ? con / rec : null, base = nd || diasArr.length;
+    const p = el('div', 'off-dc');
+    const h = el('div', 'off-dc-h');
+    const nome = el('b', '', dc); nome.style.setProperty('--cor', PT.cor(dc));
+    h.append(nome, el('span', 'sep', '|'), el('span', '', `Recebido x Consolidado · ${diasArr.length} dia(s) marcado(s)`));
+    const corpo = el('div', 'off-dc-b acum');
+    const kpis = el('div', 'off-kpis wide');
+    const kpi = (rot, valor, sub) => { const k = el('div', 'off-kpi'); k.append(el('div', 'off-kpi-h', rot), el('div', 'off-kpi-v', valor), el('div', 'off-sub', sub)); return k; };
+    kpis.append(
+      kpi('Recebido (período)', PT.fmt(rec, 'int'), `${diasArr.length} dia(s) somados`),
+      kpi('Consolid. (período)', PT.fmt(con, 'int'), `dias com dados: ${nd}`),
+      kpi('% Consolidado', PT.fmt(taxa ?? 0, 'pct'), 'no período'),
+      kpi('Média/dia', base ? `${PT.fmt(rec / base, 'int')} / ${PT.fmt(con / base, 'int')}` : '0', 'recebido / consolidado'),
+    );
+    kpis.lastChild.querySelector('.off-kpi-v').classList.add('menor');
+    corpo.append(kpis);
+    p.append(h, corpo);
+    return p;
+  }
+
   dash.draw('off-painel', (box) => {
     const g = dash.data('off_todos');
     if (g.status !== 'ok') { box.replaceChildren(el('p', 'pt-note', g.status === 'error' ? 'Falha ao carregar.' : 'Carregando…')); return; }
@@ -209,6 +235,30 @@
     });
     PERIODO.segExtra(periodoOff || '', (v) => { periodoOff = v; dash.render(); }).forEach((b) => seg.append(b));
     ctl.append(seg);
+    // dentro da Visão diária: somar vários dias marcados (acumulado nos cards + painéis por DC)
+    if (modo === 'dia' && !periodoOff) {
+      const bMulti = el('button', 'off-multi-b' + (multiDia ? ' on' : ''), multiDia ? '✓ Vários dias' : '+ Somar vários dias');
+      bMulti.type = 'button'; bMulti.setAttribute('aria-pressed', String(multiDia));
+      bMulti.addEventListener('click', () => { multiDia = !multiDia; if (multiDia && !diasSel.size) diasSel.add(dia); dash.render(); });
+      ctl.append(bMulti);
+      if (multiDia) {
+        const wrap = el('div', 'per-datas');
+        const acoes = el('div', 'per-acoes');
+        const bTudo = el('button', '', 'Marcar todas'); bTudo.type = 'button';
+        const bLim = el('button', '', 'Limpar'); bLim.type = 'button';
+        bTudo.addEventListener('click', () => { datas.forEach((d) => diasSel.add(d)); dash.render(); });
+        bLim.addEventListener('click', () => { diasSel.clear(); dash.render(); });
+        acoes.append(el('span', 'per-tit', 'Escolha os dias:'), bTudo, bLim,
+          el('span', 'per-conta', diasSel.size ? `${diasSel.size} selecionada(s)` : 'nenhuma selecionada'));
+        const grid = el('div', 'per-grid');
+        [...datas].reverse().forEach((d) => {
+          const lb = el('label', 'per-chip' + (diasSel.has(d) ? ' on' : '')); const c = el('input'); c.type = 'checkbox'; c.checked = diasSel.has(d);
+          c.addEventListener('change', () => { c.checked ? diasSel.add(d) : diasSel.delete(d); dash.render(); });
+          lb.append(c, el('span', '', PT.dDataAno(d))); grid.append(lb);
+        });
+        wrap.append(acoes, grid); ctl.append(wrap);
+      }
+    }
     if (periodoOff) { // visão somada do período (Intervalo / Datas)
       const rr = PERIODO.deAte(periodoOff, datas, perSt), de = rr.de, ate = rr.ate;
       const cobre = PERIODO.cobre(periodoOff, perSt, de, ate);
@@ -233,6 +283,24 @@
       const temHora = horas.some((r) => r.data === dia);
       box.replaceChildren(ctl, el('h3', 'off-hora-titulo', `OffLoading/ConsolidateBag — Pacotes por hora (Nordeste II) · ${PT.dDataAno(dia)}`),
         ...(temHora ? DCS.map((dc) => painelHora(horas, dc, dia)) : [el('p', 'pt-note', 'Sem dados por hora para este dia.')]));
+      return;
+    }
+
+    // modo "vários dias": soma dos dias marcados (cards grandes + painéis por DC)
+    if (multiDia) {
+      const sel = [...diasSel].filter((d) => datas.includes(d)).sort();
+      if (!sel.length) { box.replaceChildren(ctl, el('p', 'pt-note', 'Marque pelo menos um dia para ver o acumulado.')); return; }
+      const totSet = (dc) => { let rec = 0, con = 0; for (const x of rows) if (diasSel.has(x.data) && (!dc || x.dc === dc)) { rec += x.recebido_off || 0; con += x.consolidado || 0; } return {rec, con, taxa: rec ? con / rec : null}; };
+      const T = totSet();
+      const fMedia = (val) => { const f = el('div', 'off-top-f'); f.append(el('span', 'muted', `${sel.length} dia(s) · média/dia `), el('b', '', val)); return f; };
+      const fRange = () => { const f = el('div', 'off-top-f'); f.append(el('span', 'muted', sel.length > 1 ? `${PT.dData(sel[0])} a ${PT.dData(sel[sel.length - 1])}` : PT.dDataAno(sel[0])), el('span', 'sep', '|'), el('span', 'muted', `${sel.length} dia(s)`)); return f; };
+      const top = el('div', 'off-tops');
+      top.append(
+        cartao('Total Recebido', PT.fmt(T.rec, 'int'), fMedia(PT.fmt(T.rec / sel.length, 'int'))),
+        cartao('Total Consolidado', PT.fmt(T.con, 'int'), fMedia(PT.fmt(T.con / sel.length, 'int'))),
+        cartao('Consolidado x Recebido %', PT.fmt(T.taxa ?? 0, 'pct'), fRange()),
+      );
+      box.replaceChildren(ctl, top, ...DCS.map((dc) => painelAcum(rows, dc, sel)));
       return;
     }
 
