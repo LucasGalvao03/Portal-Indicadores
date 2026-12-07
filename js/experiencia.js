@@ -170,12 +170,19 @@
     return b ? b.textContent.trim() : '';
   }
   // Modo TV mostra só os DCs EM ANDAMENTO agora (recebimento e/ou expedição). Monta o rodízio de forma dinâmica.
+  // mantém o topo do painel à mostra na TV (o conteúdo é mais alto que a tela por causa do zoom)
+  function tvTopo() {
+    try { window.scrollTo(0, 0); } catch (e) { /* nada */ }
+    document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+    const m = document.querySelector('.pt-main'); if (m) m.scrollTop = 0;
+  }
   function tvIr(secId, achaBtn) {
     const atual = secAoVivo();
     if (!atual || atual.id !== secId) { const t = document.querySelector(`.pt-tab[data-tab="${secId}"]`); if (t) t.click(); }
     setTimeout(() => {
       const seg = document.querySelector(`#${secId} .av-filtros .pt-seg`);
       if (seg) { const b = achaBtn(seg); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+      tvTopo(); setTimeout(tvTopo, 300); // sobe pro topo após trocar (e de novo depois do redesenho)
     }, 80);
   }
   const tvIrPara = (secId, i) => tvIr(secId, (seg) => { const bs = [...seg.querySelectorAll('button')]; return bs[i] || bs[0]; });
@@ -293,6 +300,7 @@
         tvAviso.replaceChildren(el('span', 'tv-live', titulo), el('span', '', `próximo em ${tvFalta}s`), sair);
       };
       tvIdx = -1; setTimeout(() => { proximoTV().then(atualiza); }, 60);
+      tvTopo(); setTimeout(tvTopo, 400); // começa no topo do painel
       atualiza();
       tvTimer = setInterval(() => {
         if (tvComAtivo) { tvCheck--; if (tvCheck <= 0) { tvCheck = 8; proximoTV(); } }  // comercial: espia a operação a cada ~8s
