@@ -2,7 +2,11 @@
    Carrega portalApi('admin'). Se o servidor responder (só o open_id do admin recebe), monta o botão e o painel.
    Qualquer outro usuário toma 403 e não vê nada. */
 (async () => {
-  await window.PORTAL_LOGIN;
+  const SESSAO = await window.PORTAL_LOGIN;
+  // open_id vem assinado no corpo do token da sessão (não dá pra forjar sem o segredo do servidor)
+  const meuOpenId = (() => {
+    try { const b = SESSAO.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))).id || ''; } catch (e) { return ''; }
+  })();
   let D;
   try { D = await window.portalApi('admin', {metodo: 'GET'}); } catch (e) { return; } // não é admin
   if (!D) return;
@@ -122,10 +126,23 @@
     sec.append(lista); return sec;
   }
 
+  function secaoAcesso() {
+    const sec = el('div', 'adm-sec');
+    sec.append(el('h3', 'adm-h', '🔒 Acesso admin'));
+    const box = el('div'); box.style.cssText = 'display:flex; flex-direction:column; gap:3px;';
+    box.append(el('div', '', `👤 ${SESSAO.nome || '—'} — você é o único admin`));
+    const idl = el('div'); idl.style.cssText = 'font-family:ui-monospace,Consolas,monospace; font-size:12px; word-break:break-all; opacity:.85;';
+    idl.append(el('span', '', 'seu open_id: '), el('b', '', meuOpenId || '—')); box.append(idl);
+    const ok = el('div', '', '✅ Este painel e o botão “Postar no grupo” só abrem para este open_id. Qualquer outra pessoa recebe 403 do servidor — não vê o botão nem consegue postar.');
+    ok.style.cssText = 'color:#51cf66; font-size:12px; margin-top:2px;'; box.append(ok);
+    sec.append(box); return sec;
+  }
+
   function render() {
     const A = agrega(D);
     const body = painel.querySelector('.adm-body'); body.replaceChildren();
 
+    body.append(secaoAcesso()); // confirma quem é o admin
     body.append(secaoRobo(D)); // monitor do robô no topo
     body.append(secaoBases()); // bases dos relatórios
 
