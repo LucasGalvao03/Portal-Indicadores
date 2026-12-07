@@ -188,7 +188,7 @@
 
   // ----- painel de um DC no modo "vários dias": mesma estrutura do painel diário
   //       (4 cards + gráfico), só que os números são a soma dos dias marcados -----
-  function painelAcum(rows, dc, diasArr) {
+  function painelAcum(rows, dc, diasArr, diaRef) {
     let rec = 0, con = 0, nd = 0;
     diasArr.forEach((d) => { const t = total(rows, d, d, dc); if (t.rec > 0 || t.con > 0) nd++; rec += t.rec; con += t.con; });
     const taxa = rec ? con / rec : null, base = nd || diasArr.length;
@@ -206,11 +206,12 @@
       kpi('Média/dia', base ? `${PT.fmt(rec / base, 'int')} / ${PT.fmt(con / base, 'int')}` : '0', 'recebido / consolidado'),
     );
     kpis.lastChild.querySelector('.off-kpi-v').classList.add('menor');
-    const dias = diasArr.map((d) => { const t = total(rows, d, d, dc); return {data: d, rec: t.rec, con: t.con, taxa: t.taxa}; });
+    const dias = []; // gráfico fixo: últimos 7 dias (semana atual), independe dos dias marcados
+    for (let i = 6; i >= 0; i--) { const d = soma(diaRef, -i), t = total(rows, d, d, dc); dias.push({data: d, rec: t.rec, con: t.con, taxa: t.taxa}); }
     const g = el('div', 'pt-chart off-graf');
     corpo.append(kpis, g);
     p.append(h, corpo);
-    requestAnimationFrame(() => grafico(g, dias)); // gráfico dos dias marcados (precisa estar na página)
+    requestAnimationFrame(() => grafico(g, dias)); // precisa estar na página para medir a largura
     return p;
   }
 
@@ -304,7 +305,8 @@
         cartao('Total Consolidado', PT.fmt(T.con, 'int'), fMedia(PT.fmt(T.con / sel.length, 'int'))),
         cartao('Consolidado x Recebido %', PT.fmt(T.taxa ?? 0, 'pct'), fRange()),
       );
-      box.replaceChildren(ctl, top, ...DCS.map((dc) => painelAcum(rows, dc, sel)));
+      const ultimo = datas[datas.length - 1]; // fim da semana mostrada no gráfico
+      box.replaceChildren(ctl, top, ...DCS.map((dc) => painelAcum(rows, dc, sel, ultimo)));
       return;
     }
 
