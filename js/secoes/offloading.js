@@ -35,7 +35,7 @@
   }
 
   // um DC no layout do Excel: 4 quadros + descarregamento por hora + consolidação por hora
-  function painelHora(horas, dc, dia) {
+  function painelHora(horas, dc, dia, rotulo) {
     const ph = porHora(horas, dia, dc), m = new Map(ph.map((x) => [x.hora, x]));
     const rec = ORDEM_H.map((h) => (m.get(h) || {}).rec || 0), con = ORDEM_H.map((h) => (m.get(h) || {}).con || 0);
     const tRec = d3.sum(rec), tCon = d3.sum(con), horasMov = ORDEM_H.filter((_, i) => rec[i] > 0 || con[i] > 0).length;
@@ -43,7 +43,7 @@
     const p = el('div', 'off-dc');
     const h = el('div', 'off-dc-h');
     const nome = el('b', '', dc); nome.style.setProperty('--cor', PT.cor(dc));
-    h.append(nome, el('span', 'sep', '|'), el('span', '', 'Descarregamento x Consolidação por hora'), el('span', 'sep', '|'), el('span', '', PT.dData(dia)));
+    h.append(nome, el('span', 'sep', '|'), el('span', '', 'Descarregamento x Consolidação por hora'), el('span', 'sep', '|'), el('span', '', rotulo || PT.dData(dia)));
     const corpo = el('div', 'off-hora-b');
     const kpis = el('div', 'off-kpis');
     const kpi = (rot, valor, sub) => { const k = el('div', 'off-kpi'); k.append(el('div', 'off-kpi-h', rot), el('div', 'off-kpi-v', valor), el('div', 'off-sub', sub)); return k; };
@@ -64,9 +64,11 @@
     return p;
   }
   // linhas por hora de um dia (todos os DCs somados ou um DC)
+  // dia pode ser uma string (um dia) ou um Set de dias (modo "vários dias")
+  const emDia = (dia, d) => (dia instanceof Set ? dia.has(d) : d === dia);
   const porHora = (horas, dia, dc) => {
     const m = new Map();
-    for (const r of horas) if (r.data === dia && (dc === 'Nordeste II' || r.dc === dc)) {
+    for (const r of horas) if (emDia(dia, r.data) && (dc === 'Nordeste II' || r.dc === dc)) {
       const x = m.get(r.hora) || {hora: r.hora, rec: 0, con: 0}; x.rec += r.recebido; x.con += r.consolidado; m.set(r.hora, x);
     }
     return [...m.values()].sort((a, b) => a.hora - b.hora);
@@ -240,8 +242,8 @@
     });
     PERIODO.segExtra(periodoOff || '', (v) => { periodoOff = v; dash.render(); }).forEach((b) => seg.append(b));
     ctl.append(seg);
-    // dentro da Visão diária: somar vários dias marcados (acumulado nos cards + painéis por DC)
-    if (modo === 'dia' && !periodoOff) {
+    // somar vários dias marcados (vale na Visão diária e no Pacotes por hora)
+    if ((modo === 'dia' || modo === 'hora') && !periodoOff) {
       const bMulti = el('button', 'off-multi-b' + (multiDia ? ' on' : ''), multiDia ? '✓ Vários dias' : '+ Somar vários dias');
       bMulti.type = 'button'; bMulti.setAttribute('aria-pressed', String(multiDia));
       bMulti.addEventListener('click', () => { multiDia = !multiDia; if (multiDia && !diasSel.size) diasSel.add(dia); dash.render(); });
@@ -285,9 +287,13 @@
     }
     const gh = dash.data('off_hora'), horas = gh.status === 'ok' ? gh.data : [];
     if (modo === 'hora') {
-      const temHora = horas.some((r) => r.data === dia);
-      box.replaceChildren(ctl, el('h3', 'off-hora-titulo', `OffLoading/ConsolidateBag — Pacotes por hora (Nordeste II) · ${PT.dDataAno(dia)}`),
-        ...(temHora ? DCS.map((dc) => painelHora(horas, dc, dia)) : [el('p', 'pt-note', 'Sem dados por hora para este dia.')]));
+      const selH = multiDia ? new Set([...diasSel].filter((d) => datas.includes(d))) : null;
+      const usarSet = selH && selH.size > 0;
+      const alvo = usarSet ? selH : dia;
+      const rot = usarSet ? `${selH.size} dia(s) marcado(s)` : PT.dDataAno(dia);
+      const temHora = usarSet ? horas.some((r) => selH.has(r.data)) : horas.some((r) => r.data === dia);
+      box.replaceChildren(ctl, el('h3', 'off-hora-titulo', `OffLoading/ConsolidateBag — Pacotes por hora (Nordeste II) · ${rot}`),
+        ...(temHora ? DCS.map((dc) => painelHora(horas, dc, alvo, rot)) : [el('p', 'pt-note', 'Sem dados por hora para o período.')]));
       return;
     }
 

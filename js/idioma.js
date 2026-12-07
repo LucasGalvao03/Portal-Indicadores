@@ -130,6 +130,7 @@
     'Total': '合计',
     'Pico': '峰值',
     'Sem dados por hora para este dia.': '该日无分时数据。',
+    'Sem dados por hora para o período.': '该期间无分时数据。',
     // No Scan
     'No Scan · Pedidos sem registro de expedição': 'No Scan · 无发货扫描订单',
     'Pedidos recebidos na DS sem bipe de expedição no DC, sobre o total recebido. Meta até 1% · desafio até 0,7%.': '网点已收到但 DC 无发货扫描的订单占比。目标 ≤1% · 挑战 ≤0.7%。',
