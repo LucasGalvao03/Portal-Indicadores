@@ -1031,3 +1031,24 @@ body.modo-tv .postar-btn { display: none !important; }
 .av-rota-uuid { font-size: 11px; color: var(--color-fg-muted); margin-top: 3px; }
 .av-rota-ck { font-size: 11px; color: var(--color-fg-muted); margin-top: 3px; }
 .av-uuid-td { white-space: nowrap; }
+
+/* ===== Camada "control tower" (visual moderno). Para reverter, basta remover deste comentário até o fim. ===== */
+@media (prefers-color-scheme: dark) {
+  :root { --color-bg: #0a1024; --color-panel: #121c38; --color-border-line: #273358; }
+  html, body { background:
+    radial-gradient(1200px 620px at 88% -12%, rgba(0,51,160,.22), transparent 60%),
+    radial-gradient(900px 520px at -5% -5%, rgba(255,192,0,.05), transparent 55%),
+    var(--color-bg);
+    background-attachment: fixed; }
+}
+/* superfícies com profundidade: brilho sutil no topo + sombra de elevação (preserva o brilho de "meta batida") */
+.pt-card:not(.meta-bate), .off-top:not(.meta-bate), .off-dc:not(.meta-bate), .ns-dc:not(.meta-bate),
+.pd-dc:not(.meta-bate), .hc-card, .av-dc, .av-rank, .nt-card, .lo-card, .er-card {
+  box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 14px 28px -18px rgba(0,0,0,.6);
+}
+/* faixas de número grande com leve gradiente (mais "premium") */
+.off-top-v, .off-dc-h, .ns-dc-h, .pd-dc-h {
+  background-image: linear-gradient(180deg, #0b49cc 0%, var(--imile-marinho) 100%);
+}
+/* título de seção: barra de acento um pouco mais destacada */
+.pt-sec-head h2::before { width: 5px; height: 1em; box-shadow: 0 0 10px rgba(255,192,0,.5); }
