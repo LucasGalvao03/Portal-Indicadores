@@ -19,8 +19,18 @@
   };
   const hoje = () => { const d = new Date(); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
   const brData = (iso) => iso.split('-').reverse().join('/');
-  // data do RELATÓRIO (não a de hoje): o seletor "Dia" (valor ISO) ou, nas abas De/Até, a maior data escolhida
+  // data do RELATÓRIO (não a de hoje): dias marcados no "vários dias"/Datas,
+  // senão o seletor "Dia" (valor ISO), senão a maior data das abas De/Até.
   function dataRelatorio(sec) {
+    const chips = [...sec.querySelectorAll('.per-chip input[type=checkbox]:checked')]
+      .map((c) => (c.closest('.per-chip')?.querySelector('span')?.textContent || '').trim())
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t));
+    if (chips.length) {
+      const ord = chips.map((t) => { const [d, m, y] = t.split('/'); return {t, k: y + m + d}; }).sort((a, b) => (a.k < b.k ? -1 : 1));
+      if (chips.length === 1) return ord[0].t;
+      const curto = (s) => s.split('/').slice(0, 2).join('/'); // DD/MM, sem o ano
+      return `${curto(ord[0].t)} a ${curto(ord[ord.length - 1].t)} (${chips.length} dias)`;
+    }
     for (const s of sec.querySelectorAll('select')) if (/^\d{4}-\d{2}-\d{2}$/.test(s.value)) return brData(s.value);
     const ds = [...sec.querySelectorAll('input[type=date]')].map((i) => i.value).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
     return ds.length ? brData(ds[ds.length - 1]) : hoje();
