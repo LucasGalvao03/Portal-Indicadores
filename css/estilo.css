@@ -155,8 +155,6 @@ html, body { margin: 0; background: var(--color-bg); }
 .off-dc-b { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--cds-gap-lg); padding: var(--cds-pad-lg); align-items: center; }
 @container (max-width: 760px) { .off-dc-b { grid-template-columns: minmax(0, 1fr); } }
 .off-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-gap-sm); }
-.off-dc-b.acum { grid-template-columns: 1fr; }
-.off-kpis.wide { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .off-multi-b { border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg-muted); font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-md); border-radius: var(--cds-radius); cursor: pointer; }
 .off-multi-b:hover { border-color: var(--imile-azul); }
 .off-multi-b.on { background: var(--imile-azul); color: #fff; border-color: var(--imile-azul); }

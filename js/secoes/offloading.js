@@ -186,7 +186,8 @@
     return p;
   }
 
-  // ----- painel de um DC no modo "vários dias" (soma dos dias marcados, só KPIs) -----
+  // ----- painel de um DC no modo "vários dias": mesma estrutura do painel diário
+  //       (4 cards + gráfico), só que os números são a soma dos dias marcados -----
   function painelAcum(rows, dc, diasArr) {
     let rec = 0, con = 0, nd = 0;
     diasArr.forEach((d) => { const t = total(rows, d, d, dc); if (t.rec > 0 || t.con > 0) nd++; rec += t.rec; con += t.con; });
@@ -195,8 +196,8 @@
     const h = el('div', 'off-dc-h');
     const nome = el('b', '', dc); nome.style.setProperty('--cor', PT.cor(dc));
     h.append(nome, el('span', 'sep', '|'), el('span', '', `Recebido x Consolidado · ${diasArr.length} dia(s) marcado(s)`));
-    const corpo = el('div', 'off-dc-b acum');
-    const kpis = el('div', 'off-kpis wide');
+    const corpo = el('div', 'off-dc-b');
+    const kpis = el('div', 'off-kpis');
     const kpi = (rot, valor, sub) => { const k = el('div', 'off-kpi'); k.append(el('div', 'off-kpi-h', rot), el('div', 'off-kpi-v', valor), el('div', 'off-sub', sub)); return k; };
     kpis.append(
       kpi('Recebido (período)', PT.fmt(rec, 'int'), `${diasArr.length} dia(s) somados`),
@@ -205,8 +206,11 @@
       kpi('Média/dia', base ? `${PT.fmt(rec / base, 'int')} / ${PT.fmt(con / base, 'int')}` : '0', 'recebido / consolidado'),
     );
     kpis.lastChild.querySelector('.off-kpi-v').classList.add('menor');
-    corpo.append(kpis);
+    const dias = diasArr.map((d) => { const t = total(rows, d, d, dc); return {data: d, rec: t.rec, con: t.con, taxa: t.taxa}; });
+    const g = el('div', 'pt-chart off-graf');
+    corpo.append(kpis, g);
     p.append(h, corpo);
+    requestAnimationFrame(() => grafico(g, dias)); // gráfico dos dias marcados (precisa estar na página)
     return p;
   }
 
