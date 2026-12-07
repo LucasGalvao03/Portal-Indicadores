@@ -104,6 +104,7 @@
     'Recebido': '到件',
     'Consolidado': '集包',
     '% Consolidado': '% 集包',
+    '✅ Meta': '✅ 达标', '🏆 Desafio': '🏆 挑战',
     // OffLoading — modo "vários dias" (acumulado) + seletor de datas compartilhado
     '+ Somar vários dias': '+ 合计多天', '✓ Vários dias': '✓ 多天',
     'Marque pelo menos um dia para ver o acumulado.': '请至少选择一天以查看累计。',

@@ -109,6 +109,14 @@
     f.append(el('span', 'sep', '|'), el('span', 'muted', 'Mês '), el('b', '', mes));
     return f;
   };
+  // destaque "bateu a meta": brilho no card/painel + selo (80% = meta · 90% = desafio)
+  const META_OFF = 0.8, DESAFIO_OFF = 0.9;
+  function marcaMeta(alvo, taxa, cabecalho) {
+    if (taxa == null || taxa < META_OFF) return;
+    const forte = taxa >= DESAFIO_OFF;
+    alvo.classList.add('off-meta'); if (forte) alvo.classList.add('off-desafio');
+    (cabecalho || alvo).append(el('span', 'off-selo' + (forte ? ' forte' : ''), forte ? '🏆 Desafio' : '✅ Meta'));
+  }
 
   // ----- gráfico dos últimos 7 dias: recebido e consolidado (eixo esquerdo) + % (eixo direito) -----
   function grafico(box, dias) {
@@ -184,6 +192,7 @@
     const g = el('div', 'pt-chart off-graf');
     corpo.append(kpis, g);
     p.append(h, corpo);
+    marcaMeta(p, sem.taxa, h); // destaca o DC quando a % da semana bate a meta
     requestAnimationFrame(() => grafico(g, dias)); // precisa estar na página para medir a largura
     return p;
   }
@@ -223,6 +232,7 @@
     const g = el('div', 'pt-chart off-graf');
     corpo.append(kpis, g);
     p.append(h, corpo);
+    marcaMeta(p, sem.taxa, h); // destaca o DC quando a % da semana bate a meta
     requestAnimationFrame(() => grafico(g, dias)); // precisa estar na página para medir a largura
     return p;
   }
@@ -322,6 +332,7 @@
         cartao('Consolidado x Recebido %', PT.fmt(T.taxa ?? 0, 'pct'), fRange()),
       );
       const ultimo = datas[datas.length - 1]; // fim da semana mostrada no gráfico
+      marcaMeta(top.children[2], T.taxa, top.children[2].querySelector('.off-top-h'));
       box.replaceChildren(ctl, top, ...DCS.map((dc) => painelAcum(rows, dc, sel, ultimo)));
       return;
     }
@@ -334,6 +345,7 @@
       cartao('Total Consolidado', PT.fmt(d0.con, 'int'), faixa(PT.fmt(da.con, 'int'), variacao(d0.con, da.con), PT.fmt(mes.con, 'int'))),
       cartao('Consolidado x Recebido %', PT.fmt(d0.taxa, 'pct'), faixa(PT.fmt(da.taxa, 'pct'), d0.taxa != null && da.taxa != null ? variacao(d0.taxa, da.taxa, true) : null, PT.fmt(mes.taxa, 'pct'))),
     );
+    marcaMeta(top.children[2], d0.taxa, top.children[2].querySelector('.off-top-h'));
     box.replaceChildren(ctl, top, ...DCS.map((dc) => painel(rows, dc, dia, mesIni, horas)));
   });
 })();
