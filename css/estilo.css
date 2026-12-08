@@ -326,6 +326,8 @@ html, body { margin: 0; background: var(--color-bg); }
 .hc-barra { position: relative; min-width: 110px; }
 .hc-barra span { position: absolute; left: 6px; top: 4px; bottom: 4px; border-radius: 2px; background: linear-gradient(90deg, #4472c4, color-mix(in srgb, #4472c4 25%, transparent)); }
 .hc-barra b { position: relative; }
+.hc-bateu .hc-barra b { color: #06371b; }          /* número sobre a barra verde (meta) */
+.hc-bateu.forte .hc-barra b { color: #3a2d00; }    /* número sobre a barra dourada (desafio) */
 .pt-chart .hc-rot { fill: #fff; font-size: 13px; font-weight: 600; font-family: var(--font-anthropic-sans); }
 .hc-dia-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--cds-gap-md); margin-bottom: var(--cds-pad-sm); }
 .hc-dia-cab h3 { margin: 0; }
