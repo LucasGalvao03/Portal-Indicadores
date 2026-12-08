@@ -1052,3 +1052,25 @@ body.modo-tv .postar-btn { display: none !important; }
 }
 /* título de seção: barra de acento um pouco mais destacada */
 .pt-sec-head h2::before { width: 5px; height: 1em; box-shadow: 0 0 10px rgba(255,192,0,.5); }
+
+/* ===== Recebimento: carros chegando ao DC (Monitor de Transporte) ===== */
+.av-chega { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); overflow: hidden; margin-bottom: var(--cds-gap-md); }
+.av-chega-h { background: linear-gradient(180deg, #0b49cc 0%, var(--imile-marinho) 100%); color: #fff; padding: var(--cds-pad-sm) var(--cds-pad-lg); display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+.av-chega-n { font-size: 12px; opacity: .92; }
+.av-chega-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--cds-gap-sm); padding: var(--cds-pad-md); }
+.av-chega-c { border: 1px solid var(--color-border-line); border-radius: 10px; padding: var(--cds-pad-md); background: color-mix(in srgb, var(--imile-azul) 5%, transparent); display: flex; flex-direction: column; gap: 6px; }
+.av-chega-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.av-chega-placa { font-size: 17px; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.av-tag.transito { background: rgba(34,197,94,.22); color: #51cf66; }
+.av-tag.aguard { background: rgba(255,192,0,.2); color: #FFC000; }
+.av-chega-rota { font-size: 11.5px; color: var(--color-fg-muted); }
+.av-chega-kps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.av-chega-kp { text-align: center; border-radius: 8px; padding: 6px 4px; background: rgba(154,164,184,.1); }
+.av-chega-kp.forte { background: rgba(255,192,0,.14); }
+.av-chega-kt { font-size: 10px; text-transform: uppercase; color: var(--color-fg-muted); }
+.av-chega-kv { font-size: 16px; font-weight: 700; color: var(--color-fg); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.av-chega-kp.forte .av-chega-kv { color: #FFC000; }
+.av-chega-ks { font-size: 9.5px; color: var(--color-fg-muted); }
+.av-chega-inf { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.av-chega-pe { font-size: 11px; color: var(--color-fg-muted); }
+.av-chega-uuid { font-size: 11px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
