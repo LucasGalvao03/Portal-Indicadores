@@ -74,6 +74,9 @@
     return [...m.values()].sort((a, b) => a.hora - b.hora);
   };
   const pico = (linhas, campo) => { let m = null; for (const x of linhas) if (x[campo] > 0 && (!m || x[campo] > m[campo])) m = x; return m ? String(m.hora).padStart(2, '0') + 'h' : '—'; };
+  // 1º e último bipe (hora com descarregamento) do dia operacional; a data acompanha a virada (horas 0–5 caem no dia seguinte)
+  const dmBip = (dia, h) => { const d = h >= 6 ? dia : soma(dia, 1); return `${d.slice(8, 10)}/${d.slice(5, 7)} ${hh(h)}`; };
+  const bipes = (ph) => { const hs = ORDEM_H.filter((h) => { const x = ph.find((e) => e.hora === h); return x && x.rec > 0; }); return hs.length ? {ini: hs[0], fim: hs[hs.length - 1]} : null; };
 
   // soma recebido/consolidado de um conjunto de linhas entre duas datas (inclusive)
   const total = (rows, de, ate, dc) => {
@@ -164,6 +167,8 @@
     h.append(nome, el('span', 'sep', '|'), el('span', '', `Recebido x Consolidado · últimos 7 dias até ${PT.dData(dia)}`));
     const ph = porHora(horas, dia, dc);
     if (ph.length) h.append(el('span', 'off-pico', `Pico receb. ${pico(ph, 'rec')} · Pico consol. ${pico(ph, 'con')}`));
+    const bp = bipes(ph);
+    if (bp) h.append(el('span', 'off-bipe', `🟢 1º bipe: ${dmBip(dia, bp.ini)}  ·  🔴 último bipe: ${dmBip(dia, bp.fim)}`));
     const corpo = el('div', 'off-dc-b');
     const kpis = el('div', 'off-kpis');
     const kpi = (rot, valor, sub, seta) => {

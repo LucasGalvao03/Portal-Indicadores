@@ -122,6 +122,7 @@
     'dia(s) selecionado(s)': '天已选', 'dias com dados:': '有数据天数：', 'dia(s)': '天',
     'Escolha os dias:': '选择日期：', 'Marcar todas': '全选', 'Limpar': '清除',
     'selecionada(s)': '已选', 'nenhuma selecionada': '未选择',
+    '1º bipe': '首次扫描', 'último bipe': '末次扫描',
     'Descarregamento por hora': '每小时卸货',
     'Consolidação por hora': '每小时集包',
     'Descarregamento x Consolidação por hora': '每小时卸货 x 集包',

@@ -181,6 +181,7 @@ html, body { margin: 0; background: var(--color-bg); }
 .off-graf { min-height: 250px; }
 .pt-chart .off-rot { font-size: 11px; font-weight: var(--cds-font-weight-medium); font-family: var(--font-anthropic-sans); }
 .off-pico { margin-left: auto; font-size: var(--cds-font-size-caption); opacity: .9; }
+.off-bipe { flex-basis: 100%; margin-top: 4px; font-size: var(--cds-font-size-caption); opacity: .92; font-variant-numeric: tabular-nums; }
 .off-hora-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--cds-gap-md); }
 .off-hora-cab h3 { margin: 0; }
 /* OffLoading · pacotes por hora (layout da aba "Por Hora" do Excel) */
