@@ -144,7 +144,7 @@
       if (r.prod != null && mMeta && r.prod >= mMeta) {
         const forte = mDes && r.prod >= mDes;
         b.style.background = forte ? 'linear-gradient(90deg,#FFE066,#FFC000)' : 'linear-gradient(90deg,#4ade80,#22c55e)';
-        tr.classList.add('hc-bateu' + (forte ? ' forte' : ''));
+        tr.classList.add('hc-bateu'); if (forte) tr.classList.add('forte');
         tdDc.append(el('span', 'meta-selo' + (forte ? ' forte' : ''), forte ? '🏆 Desafio' : '✅ Meta'));
       }
       const pos = ordem.indexOf(r.dc);
