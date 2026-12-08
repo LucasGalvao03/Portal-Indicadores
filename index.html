@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png?v=2">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-<link rel="stylesheet" href="css/estilo.css?v=202612082039">
+<link rel="stylesheet" href="css/estilo.css?v=202612082047">
 </head>
 <body>
 <div id="dash-root">
@@ -66,22 +66,11 @@
         <h2>Ranking de indicadores dos DCs</h2>
         <p data-draw="ranking-periodo">—</p>
       </div>
-      <div class="pt-seg" role="group" aria-label="Período do ranking" id="ranking-seg">
-        <button type="button" data-periodo="Semanal">Semanal</button>
-        <button type="button" data-periodo="Mensal">Mensal</button>
-      </div>
+      <div class="rk-filtro-wrap" data-draw="ranking-filtro" data-source="ranking_total"></div>
     </div>
-    <div class="pt-podium" id="ranking-podio" data-draw="ranking-podio" data-source="ranking_total"></div>
-    <div class="pt-card" id="ranking-tabela">
-      <h3>Pontos por indicador</h3>
-      <p class="pt-sub">★ bateu o desafio (peso + 5) · ✔ bateu a meta (peso) · ✖ não bateu (0). Total possível: 130 pontos.</p>
-      <div class="pt-tbl-wrap">
-        <table class="pt-tbl">
-          <thead><tr><th>Indicador</th><th>Meta · Desafio</th><th class="num">DC-PI2</th><th class="num">DC-CE1</th><th class="num">DC-PI3</th></tr></thead>
-          <tbody data-draw="ranking-linhas"></tbody>
-        </table>
-      </div>
-    </div>
+    <div class="pt-podium rk-podio" id="ranking-podio" data-draw="ranking-podio" data-source="ranking_total"></div>
+    <p class="pt-sub rk-leg">★ bateu o desafio (peso + 5) · ✔ bateu a meta (peso) · ✖ não bateu (0). Total possível: 130 pontos.</p>
+    <div class="rk-grid" data-draw="ranking-tabelas" data-source="ranking"></div>
   </section>
 
   <!-- ===================== OFFLOADING ===================== -->
@@ -207,7 +196,7 @@
 </div>
 
 <script src="vendor/d3.min.js?v=202612021210"></script>
-<script src="js/idioma.js?v=202612082039"></script>
+<script src="js/idioma.js?v=202612082047"></script>
 <script src="js/login.js?v=202612021210"></script>
 <script src="js/config.js?v=202612021210"></script>
 <script src="js/motor.js?v=202612021210"></script>
@@ -217,7 +206,7 @@
 <script src="js/abas.js?v=202612021210"></script>
 <script src="js/desenhos-genericos.js?v=202612021210"></script>
 <script src="js/secoes/visao-geral.js?v=202612021210"></script>
-<script src="js/secoes/ranking.js?v=202612021210"></script>
+<script src="js/secoes/ranking.js?v=202612082047"></script>
 <script src="js/secoes/graficos-diarios.js?v=202612021210"></script>
 <script src="js/secoes/offloading.js?v=202612082039"></script>
 <script src="js/experiencia.js?v=202612072343"></script>
@@ -235,7 +224,7 @@
 <script src="js/secoes/lost.js?v=202612021210"></script>
 <script src="js/secoes/controle-sacas.js?v=202612021210"></script>
 <script src="dados/novembro.js?v=202612021210"></script>
-<script src="js/resumo-ranking.js?v=202612021210"></script>
+<script src="js/resumo-ranking.js?v=202612082047"></script>
 <script src="js/inicio.js?v=202612021210"></script>
 <script src="js/atualizacao.js?v=202612021210"></script>
 <script src="js/rastro.js?v=202612021210"></script>

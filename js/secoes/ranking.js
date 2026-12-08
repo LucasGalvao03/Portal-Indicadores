@@ -1,64 +1,114 @@
-/* ---------- Ranking ---------- */
+/* ---------- Ranking (layout do Excel: pódio + tabelas por indicador, com filtro por semana) ---------- */
 (() => {
-  const per = () => dash.params().periodo || 'Semanal';
+  const el = PT.el, DCS = PT.DCS;
+  // [nome no ranking, formato, melhor, nome em mandarim]
   const IND = [
-    ['Produtividade por pessoa', 'int'], ['Taxa de No Scan', 'pct2'], ['Taxa de Erro de Triagem', 'pct2'],
-    ['No Tracking 4+ dias', 'int'], ['Taxa de Consolidação', 'pct'], ['Pontualidade de Transporte', 'pct'],
+    ['Produtividade por pessoa', 'int', 'maior', '人效'],
+    ['Taxa de No Scan', 'pct2', 'menor', '漏扫率'],
+    ['Taxa de Erro de Triagem', 'pct2', 'menor', '错发率'],
+    ['No Tracking 4+ dias', 'int', 'menor', '4D轨迹中断'],
+    ['Taxa de Consolidação', 'pct', 'maior', '集包率'],
+    ['Pontualidade de Transporte', 'pct', 'menor', '准时发车'],
   ];
-  document.querySelectorAll('#ranking-seg button').forEach((b) => b.addEventListener('click', () => dash.setParams({periodo: b.dataset.periodo})));
-  dash.onData(() => document.querySelectorAll('#ranking-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.periodo === per()))));
+  // período selecionado (default = semana atual); fica em dash.params().rkP
+  const periodoSel = (g) => {
+    if (g.status !== 'ok') return null;
+    const s = dash.params().rkP;
+    if (s && g.data.some((r) => r.periodo === s)) return s;
+    const sem = g.data.filter((r) => r.periodo !== 'Mensal');
+    const at = sem.find((r) => r.atual);
+    return at ? at.periodo : (sem.slice().sort((a, b) => b.periodo.localeCompare(a.periodo))[0] || {}).periodo;
+  };
+  const cur = () => periodoSel(dash.data('ranking_total'));
+
+  // ----- seletor: semana (terça) ou mês -----
+  dash.draw('ranking-filtro', (box) => {
+    const g = dash.data('ranking_total');
+    if (g.status !== 'ok') { box.replaceChildren(); return; }
+    const sel = cur();
+    const vistos = new Map();
+    g.data.forEach((r) => { if (!vistos.has(r.periodo)) vistos.set(r.periodo, r); });
+    const semanas = [...vistos.values()].filter((r) => r.periodo !== 'Mensal').sort((a, b) => b.periodo.localeCompare(a.periodo));
+    const lab = el('label', 'rk-filtro'); lab.append(el('span', '', 'Semana (terça)'));
+    const s = el('select', 'dash-select');
+    semanas.forEach((r) => { const o = el('option', '', r.rotulo); o.value = r.periodo; if (r.periodo === sel) o.selected = true; s.append(o); });
+    const om = el('option', '', 'Mês (parcial)'); om.value = 'Mensal'; if (sel === 'Mensal') om.selected = true; s.append(om);
+    s.addEventListener('change', () => dash.setParams({rkP: s.value}));
+    lab.append(s); box.replaceChildren(lab);
+  });
+
+  // ----- texto do período -----
   dash.draw('ranking-periodo', (p) => {
     const g = dash.data('ranking_total');
     if (g.status !== 'ok') { p.textContent = '—'; return; }
-    const r = g.data.find((x) => x.periodo === per());
+    const r = g.data.find((x) => x.periodo === cur());
     p.textContent = r ? r.periodo_txt.replace(/\s+·\s+/, ' · ') + '. Pontos somados pelos pesos de cada indicador.' : '—';
   });
+
+  // ----- pódio (2º à esquerda, 1º ao centro em dourado, 3º à direita) -----
   dash.draw('ranking-podio', (box) => {
     const g = dash.data('ranking_total');
-    if (g.status !== 'ok') { box.replaceChildren(PT.el('p', 'pt-note', '—')); return; }
-    const rows = g.data.filter((x) => x.periodo === per()).sort((a, b) => a.posicao - b.posicao);
-    const medalha = {1: '🥇 1º lugar', 2: '🥈 2º lugar', 3: '🥉 3º lugar'};
+    if (g.status !== 'ok') { box.replaceChildren(el('p', 'pt-note', '—')); return; }
+    const rows = g.data.filter((x) => x.periodo === cur()).sort((a, b) => a.posicao - b.posicao);
+    const meta = {1: ['🏆 1º LUGAR', 'rk-1'], 2: ['🥈 2º LUGAR', 'rk-2'], 3: ['🥉 3º LUGAR', 'rk-3']};
+    const ordem = {1: 2, 2: 1, 3: 3}; // 1º no centro
     box.replaceChildren(...rows.map((r) => {
       const where = 'chave=' + PT.enc(r.chave);
-      const c = PT.el('div', 'pt-card' + (r.posicao === 1 ? ' first' : ''));
-      c.id = 'podio-' + r.dc;
-      c.append(PT.el('span', 'pos', medalha[r.posicao] || r.posicao + 'º'));
-      const dc = PT.el('span', 'pt-dc'); const i = PT.el('i'); i.style.background = PT.cor(r.dc); dc.append(i, document.createTextNode(r.dc)); c.append(dc);
-      const big = PT.el('div', 'pt-big'); big.append(PT.mark(PT.el('span', '', PT.fmt(r.total, 'int')), 'ranking_total', 'total', where), document.createTextNode(' pts'));
-      c.append(big);
-      const sub = PT.el('p', 'pt-sub'); sub.append(document.createTextNode('de 130 possíveis · '), PT.mark(PT.el('span', '', PT.fmt(r.pct, 'pct')), 'ranking_total', 'pct', where));
-      c.append(sub);
-      const st = PT.el('p', 'pt-sub');
-      st.append(document.createTextNode('★ '), PT.mark(PT.el('span', '', String(r.desafios)), 'ranking_total', 'desafios', where), document.createTextNode(' desafio · ✔ '),
-        PT.mark(PT.el('span', '', String(r.metas)), 'ranking_total', 'metas', where), document.createTextNode(' meta · ✖ '),
-        PT.mark(PT.el('span', '', String(r.falhas)), 'ranking_total', 'falhas', where), document.createTextNode(' fora'));
-      c.append(st);
+      const [rot, cls] = meta[r.posicao] || [r.posicao + 'º', ''];
+      const c = el('div', 'rk-pod ' + cls); c.style.order = ordem[r.posicao] || r.posicao;
+      c.append(el('div', 'rk-pod-bar', rot));
+      const b = el('div', 'rk-pod-b');
+      const dc = el('div', 'rk-pod-dc'); const i = el('i'); i.style.background = PT.cor(r.dc); dc.append(i, document.createTextNode(r.dc));
+      const big = el('div', 'rk-pod-pts'); big.append(PT.mark(el('span', '', PT.fmt(r.total, 'int')), 'ranking_total', 'total', where), document.createTextNode(' pts'));
+      const st = el('div', 'rk-pod-st');
+      st.append(el('span', 'ok', `★ ${r.desafios} desafio`), el('span', 'ok', `✔ ${r.metas} meta`), el('span', 'bad', `✖ ${r.falhas} fora`));
+      b.append(dc, big, el('div', 'rk-pod-sub', `de 130 possíveis · ${PT.fmt(r.pct, 'pct')}`), st);
+      c.append(b);
       return c;
     }));
   });
-  dash.draw('ranking-linhas', (tb) => {
-    const g = dash.data('ranking');
-    if (g.status !== 'ok') { tb.replaceChildren(); return; }
-    const rows = g.data.filter((x) => x.periodo === per());
-    tb.replaceChildren(...IND.map(([ind, f]) => {
+
+  // ----- uma tabela por indicador (DCs nas linhas; Atingido · Peso · Meta · Desafio · Pontos) -----
+  function miniTabela([nome, fmt, melhor, zh], rows) {
+    const c = el('div', 'rk-mini');
+    const h = el('div', 'rk-mini-h');
+    const tit = el('div', 'rk-mini-t'); tit.append(document.createTextNode(nome)); if (zh) tit.append(el('span', 'rk-mini-zh', zh));
+    h.append(tit, el('div', 'rk-mini-dir', melhor === 'maior' ? '▲ quanto MAIOR, melhor' : '▼ quanto MENOR, melhor'));
+    const t = el('table', 'rk-tbl');
+    t.innerHTML = '<thead><tr><th>DC</th><th class="num">Atingido</th><th class="num">Peso</th><th class="num">Meta</th><th class="num">Desafio</th><th class="num">Pontos</th></tr></thead>';
+    const tb = el('tbody', '');
+    DCS.forEach((dc) => {
+      const r = rows.find((x) => x.dc === dc);
       const tr = document.createElement('tr');
-      const any = rows.find((x) => x.indicador === ind) || {};
-      tr.append(PT.el('td', '', ind));
-      const sameMeta = PT.DCS.every((dc) => { const r = rows.find((x) => x.indicador === ind && x.dc === dc); return r && r.meta === any.meta && r.desafio === any.desafio; });
-      tr.append(PT.el('td', 'muted', sameMeta ? `${PT.fmt(any.meta, f)} · ${PT.fmt(any.desafio, f)}` : 'varia por DC'));
-      for (const dc of PT.DCS) {
-        const r = rows.find((x) => x.indicador === ind && x.dc === dc);
-        const td = PT.el('td', 'num');
-        if (r) {
-          const where = 'chave=' + PT.enc(r.chave);
-          const ic = r.pontos > r.peso * 100 ? '★' : r.pontos > 0 ? '✔' : '✖';
-          const top = PT.el('div'); top.append(PT.el('span', r.pontos > 0 ? 'pt-good' : 'pt-bad', ic + ' '), PT.mark(PT.el('b', '', PT.fmt(r.pontos, 'int')), 'ranking', 'pontos', where), document.createTextNode(' pts'));
-          const sub = PT.el('div', 'muted'); sub.append(PT.mark(PT.el('span', '', PT.fmt(r.atingido, f)), 'ranking', 'atingido', where));
-          td.append(top, sub);
-        } else td.textContent = '—';
-        tr.append(td);
+      const tdDc = el('td', 'rk-dc'); const i = el('i'); i.style.background = PT.cor(dc); tdDc.append(i, document.createTextNode(dc));
+      tr.append(tdDc);
+      if (r && r.atingido != null) {
+        const where = 'chave=' + PT.enc(r.chave);
+        const bateu = r.pontos === 0 ? 'fora' : r.pontos > Math.round(r.peso * 100) ? 'desafio' : 'meta';
+        const ic = bateu === 'desafio' ? '★' : bateu === 'meta' ? '✔' : '✖';
+        tr.append(
+          PT.mark(el('td', 'num rk-at ' + bateu, PT.fmt(r.atingido, fmt)), 'ranking', 'atingido', where),
+          el('td', 'num muted', PT.fmt(r.peso, 'pct0')),
+          el('td', 'num muted', PT.fmt(r.meta, fmt)),
+          el('td', 'num muted', PT.fmt(r.desafio, fmt)),
+        );
+        const tdP = el('td', 'num rk-pts ' + bateu);
+        tdP.append(PT.mark(el('b', '', PT.fmt(r.pontos, 'int')), 'ranking', 'pontos', where), document.createTextNode(' ' + ic));
+        tr.append(tdP);
+      } else {
+        for (let k = 0; k < 4; k++) tr.append(el('td', 'num muted', '—'));
+        tr.append(el('td', 'num rk-pts sem', '—'));
       }
-      return tr;
-    }));
+      tb.append(tr);
+    });
+    t.append(tb); c.append(h, t);
+    return c;
+  }
+
+  dash.draw('ranking-tabelas', (box) => {
+    const g = dash.data('ranking');
+    if (g.status !== 'ok') { box.replaceChildren(el('p', 'pt-note', 'Carregando…')); return; }
+    const sel = cur();
+    box.replaceChildren(...IND.map((def) => miniTabela(def, g.data.filter((x) => x.periodo === sel && x.indicador === def[0]))));
   });
 })();
