@@ -47,7 +47,7 @@
   // cada DC guarda o seu próprio intervalo (fim = null → até agora, ao vivo)
   // duas abas usam este painel: Ao vivo (receb = descarga e consolidação) e Expedição ao vivo (exped = carregamento);
   // cada aba guarda o seu DC e, em cada DC, o seu intervalo
-  let dcSel = 'DC-PI2', modo = 'receb';
+  let dcSel = 'DC-PI2', modo = 'receb', recebGeral = false;
   const dcPor = {receb: 'DC-PI2', exped: 'DC-PI2'};
   const filtro = Object.fromEntries(DCS.map((d) => [d, {preset: 'hoje', ini: null, fim: null}]));
   const dados = {}, erros = {}, viagens = {}, recebendo = {};
@@ -535,15 +535,21 @@
   function chegando(agora) {
     const R = Array.isArray(recebendo[dcSel]) ? recebendo[dcSel] : [];
     if (!R.length) return null;
+    const hoje = agora.slice(0, 10);
+    // painel principal: só os EM TRÂNSITO previstos pra chegar HOJE (o resto fica no "Ver todos")
+    const hojeArr = R.filter((v) => v.estado_cod === 1 && v.plan_chegada && v.plan_chegada.slice(0, 10) === hoje);
+    const lista = recebGeral ? R : hojeArr;
     const qd = (s) => (s ? `${dm(s)} ${s.slice(11, 16)}` : '—');
-    const volM3 = (cm3) => (cm3 == null ? '—' : (cm3 / 1e6 >= 0.01 ? (cm3 / 1e6).toFixed(2) + ' m³' : int(cm3) + ' cm³'));
     const copia = (u) => { const s = el('span', 'av-uuid', u); if (!u) { s.textContent = '—'; return s; } s.title = 'Clique para copiar o UUID'; s.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(u); s.classList.add('ok'); setTimeout(() => s.classList.remove('ok'), 1500); }); return s; };
-    const ord = [...R].sort((a, b) => String(a.plan_chegada || '').localeCompare(String(b.plan_chegada || '')));
+    const ord = [...lista].sort((a, b) => String(a.plan_chegada || '').localeCompare(String(b.plan_chegada || '')));
     const totPct = ord.reduce((s, v) => s + (+v.a_receber || 0), 0);
     const sec = el('div', 'av-chega');
     const h = el('div', 'av-chega-h');
-    h.append(el('span', '', `🚚 Carros chegando ao ${dcSel}`), el('span', 'av-chega-n', `${ord.length} a caminho · ${int(totPct)} pacotes a receber`));
-    sec.append(h);
+    h.append(el('span', '', `🚚 Carros chegando ao ${dcSel}`), el('span', 'av-chega-n', `${ord.length} carro(s) · ${int(totPct)} pacotes a receber`));
+    const tg = el('button', 'av-chega-tg', recebGeral ? '◂ Só de hoje' : `Ver todos (${R.length})`);
+    tg.type = 'button'; tg.addEventListener('click', () => { recebGeral = !recebGeral; dash.render(); });
+    h.append(tg); sec.append(h);
+    if (!ord.length) { sec.append(el('p', 'pt-note', 'Nenhum carro em trânsito previsto pra chegar hoje.')); return sec; }
     const grid = el('div', 'av-chega-grid');
     ord.forEach((v) => {
       const card = el('div', 'av-chega-c');
@@ -551,19 +557,11 @@
       const estCls = v.estado_cod === 1 ? 'transito' : v.estado_cod === 0 ? 'aguard' : '';
       top.append(el('b', 'av-chega-placa', v.placa || '—'), el('span', 'av-tag ' + estCls, v.estado || '—'));
       const rota = [v.origem, v.intermediarias, v.destino].filter(Boolean).join(' → ');
-      const kps = el('div', 'av-chega-kps');
-      const kp = (t, val, sub, cls) => { const x = el('div', 'av-chega-kp ' + (cls || '')); x.append(el('div', 'av-chega-kt', t), el('div', 'av-chega-kv', val)); if (sub) x.append(el('div', 'av-chega-ks', sub)); return x; };
-      kps.append(
-        kp('A receber', int(v.a_receber) + ' pct', `só pacotes do ${dcSel}`, 'forte'),
-        kp('Peso', (v.peso != null ? PT.fmt(v.peso, 'dec1') : '—') + ' kg', ''),
-        kp('Volume', volM3(v.volume), ''),
-      );
+      const rec = el('div', 'av-chega-rec');
+      rec.append(el('span', 'av-chega-rt', 'A receber'), el('b', 'av-chega-rv', int(v.a_receber) + ' pacotes'));
       const inf = el('div', 'av-chega-inf');
       inf.append(el('span', '', `check-in ${v.checkin || '—'}`), el('span', 'sep', '·'), el('span', '', `chega ${qd(v.plan_chegada)}`));
-      const pe = el('div', 'av-chega-pe');
-      if (v.motorista) pe.append(el('span', 'av-chega-mot', v.motorista));
-      const uw = el('div', 'av-chega-uuid'); uw.append('ID: ', copia(v.uuid));
-      card.append(top, el('div', 'av-chega-rota', rota), kps, inf);
+      card.append(top, el('div', 'av-chega-rota', rota), rec, inf);
       if (v.desc_n) { // cruzamento com o bipe do descarregamento (mesma placa)
         const min = v.desc_ultimo ? (ms(agora) - ms(v.desc_ultimo)) / 60000 : null;
         const ativo = min != null && min <= 15;
@@ -573,11 +571,13 @@
         if (v.desc_ultimo) d.append(el('span', 'av-chega-descu', `último bipe ${v.desc_ultimo.slice(11, 16)}`));
         card.append(d);
       }
+      const pe = el('div', 'av-chega-pe');
+      if (v.motorista) pe.append(el('span', 'av-chega-mot', v.motorista));
+      const uw = el('div', 'av-chega-uuid'); uw.append('ID: ', copia(v.uuid));
       card.append(pe, uw);
       grid.append(card);
     });
     sec.append(grid);
-    sec.append(el('p', 'pt-note', 'Carros a caminho deste DC (Monitor de Transporte). "A receber" conta só os pacotes cujo destino é este DC; peso/volume idem.'));
     return sec;
   }
   dash.draw('aovivo-painel', desenhar('receb'));
