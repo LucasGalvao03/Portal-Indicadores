@@ -481,7 +481,8 @@
     if (modo === 'exped') { out.push(...expedicao(A, de, ate, fim, agora, sit.carga)); box.replaceChildren(...out); return; }
 
     // sub-abas do Recebimento (só ao vivo e quando há carros chegando): Operação (padrão) x Chegando (detalhe)
-    const temCheg = !fim && Array.isArray(recebendo[dcSel]) && recebendo[dcSel].length;
+    // SUSPENSO a pedido (quantidade a revisar) — reativar trocando o `false &&` abaixo por só a condição.
+    const temCheg = false && !fim && Array.isArray(recebendo[dcSel]) && recebendo[dcSel].length;
     if (temCheg) {
       const ss = el('div', 'pt-seg av-subseg');
       [['operacao', 'Operação'], ['chegando', '🚚 Chegando']].forEach(([k, nome]) => {
