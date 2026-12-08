@@ -563,7 +563,17 @@
       const pe = el('div', 'av-chega-pe');
       if (v.motorista) pe.append(el('span', 'av-chega-mot', v.motorista));
       const uw = el('div', 'av-chega-uuid'); uw.append('ID: ', copia(v.uuid));
-      card.append(top, el('div', 'av-chega-rota', rota), kps, inf, pe, uw);
+      card.append(top, el('div', 'av-chega-rota', rota), kps, inf);
+      if (v.desc_n) { // cruzamento com o bipe do descarregamento (mesma placa)
+        const min = v.desc_ultimo ? (ms(agora) - ms(v.desc_ultimo)) / 60000 : null;
+        const ativo = min != null && min <= 15;
+        if (ativo) card.classList.add('descarregando');
+        const d = el('div', 'av-chega-desc' + (ativo ? ' ativo' : ''));
+        d.append(el('span', '', `${ativo ? '🔽 descarregando agora' : '🔽 descarregou'} · ${int(v.desc_n)} pacotes`));
+        if (v.desc_ultimo) d.append(el('span', 'av-chega-descu', `último bipe ${v.desc_ultimo.slice(11, 16)}`));
+        card.append(d);
+      }
+      card.append(pe, uw);
       grid.append(card);
     });
     sec.append(grid);

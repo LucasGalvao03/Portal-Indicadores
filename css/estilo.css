@@ -1074,3 +1074,7 @@ body.modo-tv .postar-btn { display: none !important; }
 .av-chega-inf { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .av-chega-pe { font-size: 11px; color: var(--color-fg-muted); }
 .av-chega-uuid { font-size: 11px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.av-chega-c.descarregando { border-color: rgba(34,197,94,.6); box-shadow: 0 0 0 1px rgba(34,197,94,.4), 0 0 18px rgba(34,197,94,.18); }
+.av-chega-desc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--color-fg-muted); padding: 4px 8px; border-radius: 7px; background: rgba(154,164,184,.12); }
+.av-chega-desc.ativo { color: #06371b; background: linear-gradient(90deg, #4ade80, #22c55e); }
+.av-chega-descu { font-weight: 600; opacity: .9; }

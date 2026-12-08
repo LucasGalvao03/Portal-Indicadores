@@ -105,6 +105,11 @@
     'Consolidado': '集包',
     '% Consolidado': '% 集包',
     '✅ Meta': '✅ 达标', '🏆 Desafio': '🏆 挑战',
+    // Recebimento — carros chegando ao DC
+    'Carros chegando ao': '抵达车辆 ·', 'a caminho': '在途', 'pacotes a receber': '件待接收',
+    'A receber': '待接收', 'só pacotes do': '仅本DC的件量', 'Peso': '重量', 'Volume': '体积',
+    'check-in': '签到', 'chega': '到达', 'descarregando agora': '正在卸车', 'descarregou': '已卸车',
+    'Carros a caminho deste DC (Monitor de Transporte). "A receber" conta só os pacotes cujo destino é este DC; peso/volume idem.': '驶向本中心的在途车辆（运输监控）。"待接收"只统计目的地为本中心的件量；重量/体积同理。',
     // OffLoading — modo "vários dias" (acumulado) + seletor de datas compartilhado
     '+ Somar vários dias': '+ 合计多天', '✓ Vários dias': '✓ 多天',
     'Marque pelo menos um dia para ver o acumulado.': '请至少选择一天以查看累计。',
