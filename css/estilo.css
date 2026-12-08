@@ -1083,3 +1083,12 @@ body.modo-tv .postar-btn { display: none !important; }
 .av-chega-rec { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; background: rgba(255,192,0,.14); border-radius: 8px; padding: 6px 10px; }
 .av-chega-rt { font-size: 10px; text-transform: uppercase; color: var(--color-fg-muted); letter-spacing: .4px; }
 .av-chega-rv { font-size: 18px; color: #FFC000; font-variant-numeric: tabular-nums; }
+.av-subseg { margin-bottom: var(--cds-gap-sm); }
+.av-resumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--color-border-line); border-left: 4px solid var(--imile-ouro); border-radius: var(--cds-radius); background: var(--color-panel); padding: 10px 14px; margin-bottom: var(--cds-gap-md); }
+.av-resumo-esq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.av-resumo-ic { font-size: 22px; }
+.av-resumo-1 { font-size: 14px; } .av-resumo-1 b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.av-resumo-2 { font-size: 12px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.av-resumo-desc { font-size: 12px; font-weight: 700; color: #06371b; background: linear-gradient(90deg, #4ade80, #22c55e); padding: 4px 10px; border-radius: 999px; }
+.av-resumo-b { font: inherit; font-size: 13px; font-weight: 700; color: #fff; background: var(--imile-azul); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.av-resumo-b:hover { filter: brightness(1.1); }

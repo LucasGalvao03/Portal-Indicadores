@@ -47,7 +47,7 @@
   // cada DC guarda o seu próprio intervalo (fim = null → até agora, ao vivo)
   // duas abas usam este painel: Ao vivo (receb = descarga e consolidação) e Expedição ao vivo (exped = carregamento);
   // cada aba guarda o seu DC e, em cada DC, o seu intervalo
-  let dcSel = 'DC-PI2', modo = 'receb', recebGeral = false;
+  let dcSel = 'DC-PI2', modo = 'receb', recebGeral = false, recebSub = 'operacao';
   const dcPor = {receb: 'DC-PI2', exped: 'DC-PI2'};
   const filtro = Object.fromEntries(DCS.map((d) => [d, {preset: 'hoje', ini: null, fim: null}]));
   const dados = {}, erros = {}, viagens = {}, recebendo = {};
@@ -480,7 +480,19 @@
     // (o atraso do robô aparece em cinza nos quadros de situação)
     if (modo === 'exped') { out.push(...expedicao(A, de, ate, fim, agora, sit.carga)); box.replaceChildren(...out); return; }
 
-    if (!fim) { const ch = chegando(agora); if (ch) out.push(ch); } // carros chegando (só ao vivo)
+    // sub-abas do Recebimento (só ao vivo e quando há carros chegando): Operação (padrão) x Chegando (detalhe)
+    const temCheg = !fim && Array.isArray(recebendo[dcSel]) && recebendo[dcSel].length;
+    if (temCheg) {
+      const ss = el('div', 'pt-seg av-subseg');
+      [['operacao', 'Operação'], ['chegando', '🚚 Chegando']].forEach(([k, nome]) => {
+        const b = el('button', '', nome); b.type = 'button'; b.setAttribute('aria-pressed', String(recebSub === k));
+        b.addEventListener('click', () => { recebSub = k; dash.render(); });
+        ss.append(b);
+      });
+      out.push(ss);
+      if (recebSub === 'chegando') { const ch = chegando(agora); if (ch) out.push(ch); box.replaceChildren(...out); return; }
+      const rc = resumoChegando(agora); if (rc) out.push(rc); // card resumo acima da operação
+    }
 
     const des = calcula(A.minutos && A.minutos.descarga, de, ate, pm), con = calcula(A.minutos && A.minutos.consolida, de, ate, pm);
     const liquido = Math.max(0, des.total - des.parado);
@@ -531,6 +543,26 @@
     out.push(rk, el('p', 'pt-note', 'Os rankings somam blocos de 15 minutos; os totais e tempos são minuto a minuto. O painel guarda ontem e hoje.'));
     box.replaceChildren(...out);
   };
+  // ----- card resumido dos carros chegando (fica na aba Operação, acima) -----
+  function resumoChegando(agora) {
+    const R = Array.isArray(recebendo[dcSel]) ? recebendo[dcSel] : [];
+    const hoje = agora.slice(0, 10);
+    const hojeArr = R.filter((v) => v.estado_cod === 1 && v.plan_chegada && v.plan_chegada.slice(0, 10) === hoje);
+    const totPct = hojeArr.reduce((s, v) => s + (+v.a_receber || 0), 0);
+    const desc = hojeArr.filter((v) => v.desc_n && v.desc_ultimo && (ms(agora) - ms(v.desc_ultimo)) / 60000 <= 15).length;
+    const card = el('div', 'av-resumo');
+    const esq = el('div', 'av-resumo-esq');
+    const txt = el('div', 'av-resumo-txt');
+    const l1 = el('div', 'av-resumo-1'); l1.append(el('b', '', int(hojeArr.length)), el('span', '', ' carros chegando hoje'));
+    txt.append(l1, el('div', 'av-resumo-2', `${int(totPct)} pacotes a receber`));
+    esq.append(el('span', 'av-resumo-ic', '🚚'), txt);
+    if (desc) esq.append(el('span', 'av-resumo-desc', `🔽 ${int(desc)} descarregando agora`));
+    const b = el('button', 'av-resumo-b', 'Ver chegando ▸'); b.type = 'button';
+    b.addEventListener('click', () => { recebSub = 'chegando'; dash.render(); });
+    card.append(esq, b);
+    return card;
+  }
+
   // ----- carros chegando ao DC (Monitor de Transporte, via robô) -----
   function chegando(agora) {
     const R = Array.isArray(recebendo[dcSel]) ? recebendo[dcSel] : [];

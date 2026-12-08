@@ -110,6 +110,7 @@
     'A receber': '待接收', 'só pacotes do': '仅本DC的件量', 'Peso': '重量', 'Volume': '体积',
     'check-in': '签到', 'chega': '到达', 'descarregando agora': '正在卸车', 'descarregou': '已卸车',
     'carro(s)': '辆车', 'Ver todos': '查看全部', 'Só de hoje': '仅今天',
+    'Operação': '运营', 'Chegando': '到达车辆', 'carros chegando hoje': '今日到达车辆', 'Ver chegando': '查看到达',
     'Nenhum carro em trânsito previsto pra chegar hoje.': '今天没有在途车辆预计抵达。',
     'Carros a caminho deste DC (Monitor de Transporte). "A receber" conta só os pacotes cujo destino é este DC; peso/volume idem.': '驶向本中心的在途车辆（运输监控）。"待接收"只统计目的地为本中心的件量；重量/体积同理。',
     // OffLoading — modo "vários dias" (acumulado) + seletor de datas compartilhado
