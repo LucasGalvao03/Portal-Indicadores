@@ -249,20 +249,23 @@
     // DS própria do DC (transferência interna): não passa por MDF-e nem "expede" — só carrega
     const ehDSpropria = (r) => /\b(CERI|PIAI|PICI)\b/.test(String(r.ds || '').toUpperCase());
     const vMatch = new Map(rotas.map((r) => [r, fim ? null : casaViagem(r)]));
-    // estado do carro: Carregando (bipando) → Aguardando MDF-e (bipe parou) → Expedido (partida no Relatório LM, com data)
+    // estado do carro: Carregando (bipando) → Aguardando MDF-e / Carregado · aguardando partida (bipe parou) → Expedido (partida no LM)
+    const GAP_FIM = Math.max(20, pm * 2); // min sem bipe de carregamento → considera carregado (evita "Carregando" infinito quando o motorista esquece a partida)
+    const minTxt = (g) => (g < 60 ? `${Math.round(g)} min` : hhmm(g));
     const est = new Map(rotas.map((r) => {
       if (fim) return [r, {cls: 'fim', txt: 'no período'}];
       const v = vMatch.get(r);
       const gap = (ms(agora) - ms(r.fim)) / 60000; // minutos desde o último bipe de carregamento
-      // terminou de carregar: COM viagem → SÓ pela conclusão real do LM (loadingCompletedDate); enquanto esse
-      // campo estiver vazio, segue Carregando (uma pausa no bipe não marca como terminado).
+      // terminou de carregar: COM viagem → conclusão do LM (loadingCompletedDate) OU bipe parado há GAP_FIM min
+      // (o motorista pode esquecer a partida, e aí o LM nunca conclui — o bipe é a fonte confiável).
       // SEM viagem casada (ex.: DS interna fora do LM) → cai no bipe (gap > 10 min).
       const concluiu = (x) => { const s = String(x || '').trim(); return !!s && s !== '-'; };
-      const terminou = v ? concluiu(v.carregou) : (gap > 10);
+      const terminou = v ? (concluiu(v.carregou) || gap > GAP_FIM) : (gap > 10);
+      const porBipe = v && !concluiu(v.carregou) && gap > GAP_FIM; // troncal dado como carregado pelo gap de bipe, sem conclusão no LM
       if (ehDSpropria(r)) return [r, terminou ? {cls: 'fim', txt: 'Carregado'} : {cls: 'agora', txt: 'Carregando'}]; // interna: sem MDF-e/Expedido
       if (v && (v.saiu || v.estado_cod === 2)) return [r, {cls: 'transito', txt: `Expedido ${v.saiu ? quandoD(v.saiu) : ''}`.trim()}]; // partiu/concluído no LM
       if (!terminou) return [r, {cls: 'agora', txt: 'Carregando'}];
-      return [r, {cls: 'pausa', txt: 'Aguardando MDF-e'}];
+      return [r, {cls: 'pausa', txt: porBipe ? `Carregado · aguardando partida · sem bipe há ${minTxt(gap)}` : 'Aguardando MDF-e'}];
     }));
     const estado = (r) => est.get(r) || {cls: 'fim', txt: ''};
     const motoristaDe = (r) => r.motoristas || (vMatch.get(r) || {}).motorista || '';
@@ -373,7 +376,7 @@
     const rk = el('div', 'av-ranks dois');
     rk.append(ranking('Carregamento por operador', rank(A.operadores && A.operadores.carga, de, ate), car.n),
       ranking('Carregamento por destino', rank(A.destinos && A.destinos.carga, de, ate), car.n));
-    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. Carregando = bipe de carregamento; o fim (Aguardando MDF-e) vem da conclusão do Relatório LM — ramal e tronco — então uma pausa curta no bipe não marca como terminado. Expedido, com data = partida no LM. A chegada na DS é omitida por não ser confiável.'));
+    out.push(rk, el('p', 'pt-note', 'Rotas, pacotes e rankings somam blocos de 15 minutos; sacas são o total de cada rota. Carregando = bipe de carregamento; o fim (Aguardando MDF-e) vem da conclusão do Relatório LM — ramal e tronco. Se o bipe parar por mais de ' + GAP_FIM + ' min sem conclusão no LM (ex.: motorista esqueceu a partida), a rota vira "Carregado · aguardando partida". Expedido, com data = partida no LM. A chegada na DS é omitida por não ser confiável.'));
     return out;
   }
 

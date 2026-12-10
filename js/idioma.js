@@ -304,6 +304,7 @@
     'Chegaram no DC — aguardando carregamento': '已到 DC — 等待装车',
     'Aguardando MDF-e': '等待 MDF-e', 'aguardando carregamento': '等待装车', 'Chegaram no DC': '已到 DC',
     'Já saíram do pátio': '已离场', 'Veículos finalizados': '已完成车辆', 'Expedidos': '已发车', 'Expedido': '已发车',
+    'Carregado · aguardando partida': '已装车 · 待发车', 'sem bipe há': '无扫描已',
     'Carregando': '装车中', 'Carregado': '已装车', 'check-in no DC:': 'DC 签到：', 'Clique para copiar o UUID': '点击复制 UUID',
     'Postar no grupo': '发送到群组',
     '🌐 Traduzir': '🌐 翻译',
