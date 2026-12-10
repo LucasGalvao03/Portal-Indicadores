@@ -677,9 +677,9 @@ html, body { margin: 0; background: var(--color-bg); }
 .av-rota.agora::before { background: #22c55e; }
 .av-rota.pausa::before { background: #f59e0b; }
 .av-rota.agora { box-shadow: 0 0 0 1px rgba(34,197,94,.35); }
-.av-rota-h { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
-.av-rota-h b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.av-rota-st { flex: none; font-size: 11px; font-weight: 700; }
+.av-rota-h { display: flex; justify-content: space-between; gap: 6px 10px; align-items: baseline; flex-wrap: wrap; }
+.av-rota-h b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 4em; }
+.av-rota-st { flex: 0 1 auto; min-width: 0; font-size: 11px; font-weight: 700; white-space: normal; text-align: right; }
 .av-rota.agora .av-rota-st { color: #1a9a55; }
 .av-rota.agora .av-rota-st::before { content: "● "; animation: av-pulso-v 1.6s infinite; border-radius: 50%; }
 .av-rota.pausa .av-rota-st { color: #c88a00; }
