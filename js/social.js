@@ -133,8 +133,8 @@
     await window.PORTAL_LOGIN;
     (document.querySelector('.pt') || document.body).append(botao, painel); // dentro do .pt para herdar cores e fontes
     presenca(); buscar();
-    setInterval(presenca, 30000);
-    setInterval(() => { if (!document.hidden) buscar(); }, 8000);
+    setInterval(presenca, 60000);
+    setInterval(() => { if (!document.hidden) buscar(); }, 20000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { presenca(); buscar(); } });
   })();
 })();

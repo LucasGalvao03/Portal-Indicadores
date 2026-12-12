@@ -4,6 +4,7 @@
   const F = window.PORTAL_FONTES || {};
   const st = dash._state, L = dash._loaders;
   window.PORTAL_ORIGEM = {};
+  window.PORTAL_LAZY = {};  // listas pesadas (NoScan_Lista, Lost_Lista, Erro_pacotes) carregam só quando a aba abre — alivia egress/invocações do Supabase
   const valoresDoSnapshot = (id) => {
     if (id === 'off_hora') return [['Data', 'DC', 'Hora', 'Recebido', 'Consolidado'], ...(SNAP.tables.consolidacao_hora || []).map((r) => [r.data, 'Nordeste II', String(parseInt(r.hora, 10)), String(r.recebido || 0), String(r.consolidado || 0)])];
     const campo = id === 'off_rec' ? ['recebido_off', 'Recebido'] : ['consolidado', 'Consolidado'];
@@ -92,7 +93,7 @@
       const erros = er.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), ds_recebeu: r.DS_Recebeu, ds_destino: r.DS_Correta, n: Number(r.Erros) || 0}));
       const receb = rc.filter((r) => r.Data && /^DC-/.test((r.Station || '').trim())).map((r) => ({data: iso(r.Data), dc: r.Station.trim(), n: Number(String(r['Orders Loading'] || '').replace(/[.\s]/g, ''))})).filter((r) => r.n >= 0 && !Number.isNaN(r.n));
       window.PORTAL_ERRO = {erros, receb}; // para o painel no layout do Excel
-      if (F.erro_pacotes) lerCSV(F.erro_pacotes).then((l) => { window.PORTAL_ERRO.pacotes = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), waybill: r.Waybill, ds_recebeu: r.DS_Recebeu, ds_destino: r.DS_Correta, cliente: r.Cliente})); }).catch(() => {});
+      if (F.erro_pacotes) window.PORTAL_LAZY.erro = () => lerCSV(F.erro_pacotes).then((l) => { window.PORTAL_ERRO.pacotes = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), waybill: r.Waybill, ds_recebeu: r.DS_Recebeu, ds_destino: r.DS_Correta, cliente: r.Cliente})); dash.render(); }).catch(() => {});  // adiada: só quando abrir a aba Erro
       const ult = [...erros.map((r) => r.data), ...receb.map((r) => r.data)].sort().pop();
       if (ult) {
         const d0 = new Date(ult.slice(0, 8) + '01T00:00:00Z');
@@ -119,7 +120,7 @@
     try {
       const ns = (await lerCSV(F.noscan)).filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), ds: (r.DS || '').trim(), rec: Number(r.Recebidos) || 0, sem: Number(r.Sem_Registro) || 0}));
       window.PORTAL_NOSCAN = ns; // por DS, para o painel no layout do Excel
-      if (F.noscan_lista) lerCSV(F.noscan_lista).then((l) => { window.PORTAL_NOSCAN_LISTA = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), ds: (r.DS || '').trim(), waybill: r.Waybill, hora: r.Hora_Scan || ''})); dash.render(); }).catch(() => {});
+      if (F.noscan_lista) window.PORTAL_LAZY.noscan = () => lerCSV(F.noscan_lista).then((l) => { window.PORTAL_NOSCAN_LISTA = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), ds: (r.DS || '').trim(), waybill: r.Waybill, hora: r.Hora_Scan || ''})); dash.render(); }).catch(() => {});  // adiada: só quando abrir a aba No Scan
       const ult = ns.map((r) => r.data).sort().pop();
       if (ult) {
         const d0 = new Date(ult.slice(0, 8) + '01T00:00:00Z');
@@ -220,7 +221,7 @@
       const num = (v) => Number(String(v || '0').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
       const lo = (await lerCSV(F.lost)).filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), motivo: (r.Motivo || '').trim() || '(sem motivo)', scan: (r.Ultimo_Scan || '').trim() || '(sem scan)', n: num(r.Lost), valor: num(r.Valor)}));
       window.PORTAL_LOST = {resumo: lo, lista: null};
-      if (F.lost_lista) lerCSV(F.lost_lista).then((l) => { window.PORTAL_LOST.lista = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), waybill: r.Waybill, valor: num(r.Valor), motivo: (r.Motivo || '').trim() || '(sem motivo)', scan: (r.Ultimo_Scan || '').trim() || '(sem scan)', obs: r.Obs || ''})); dash.render(); }).catch(() => {});
+      if (F.lost_lista) window.PORTAL_LAZY.lost = () => lerCSV(F.lost_lista).then((l) => { window.PORTAL_LOST.lista = l.filter((r) => r.Data && r.DC).map((r) => ({data: iso(r.Data), dc: r.DC.trim(), waybill: r.Waybill, valor: num(r.Valor), motivo: (r.Motivo || '').trim() || '(sem motivo)', scan: (r.Ultimo_Scan || '').trim() || '(sem scan)', obs: r.Obs || ''})); dash.render(); }).catch(() => {});  // adiada: só quando abrir a aba Lost
       const fim = lo.map((r) => r.data).sort().pop();
       if (fim) {
         const ini = fim.slice(0, 8) + '01';
@@ -263,6 +264,8 @@
   // --- Resumo semanal e Ranking recalculados com os dados acima ---
   try { window.PORTAL_RECALCULA(st, SNAP); } catch (e) { console.error('Falha ao recalcular resumo/ranking', e); }
   dash.render();
+  // se a pessoa já entrou direto numa aba pesada, carrega a lista dela agora
+  ['noscan', 'erro', 'lost'].forEach((id) => { const s = document.getElementById(id); if (s && !s.hidden && window.PORTAL_LAZY[id]) { const f = window.PORTAL_LAZY[id]; delete window.PORTAL_LAZY[id]; try { f(); } catch (e) {} } });
 })();
 dash.draw('fonte-status', (p) => {
   const o = window.PORTAL_ORIGEM || {};
