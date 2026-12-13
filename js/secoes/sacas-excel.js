@@ -10,9 +10,6 @@
     ref.setUTCDate(ref.getUTCDate() - ((ref.getUTCDay() - 2 + 7) % 7));
     return `S${String(Math.floor((D - ref) / 864e5 / 7) + 1).padStart(2, '0')} (${dm(ini)} a ${dm(soma(ini, 6))})`;
   };
-  // Enviadas da S44 (27/10 a 02/11): o banco só tem as bases de carregamento de novembro, então os
-  // totais por DC vêm do Excel (ajuste manual). Entram nos totais por DC, não nas listas por DS.
-  const MANUAL = {'2026-10-27': {'DC-PI2': 2160, 'DC-PI3': 328, 'DC-CE1': 981}};
   let semana = null, meta = 0, visao = 'painel', dcDet = 'Todos', mostrar = 'todas', espDet = 'Todos';
 
   const tot = (rows) => { const env = d3.sum(rows, (r) => r.env), dev = d3.sum(rows, (r) => r.dev); return {env, dev, pct: env ? dev / env : null, saldo: env - dev}; };
@@ -127,9 +124,6 @@
 
   dash.draw('sacas-painel', (box) => {
     const S = (window.PORTAL_SACAS || []).filter((r) => DCS.includes(r.dc));
-    Object.entries(MANUAL).forEach(([ini, porDc]) => Object.entries(porDc).forEach(([dc, env]) => {
-      if (!S.some((r) => r.ini === ini && r.dc === dc && r.env > 0)) S.push({ini, dc, ds: '(total do Excel)', env, dev: 0, esp: '', lanc: 0, ult: '', manual: true});
-    }));
     if (!S.length) { box.replaceChildren(el('p', 'pt-note', dash.data('diario').status === 'ok' ? 'Sem dados das sacas.' : 'Carregando…')); return; }
     const semanas = [...new Set(S.filter((r) => r.env > 0).map((r) => r.ini))].sort().reverse();
     // padrão: a semana de envio cuja janela de devolução está em andamento (a anterior à última)
