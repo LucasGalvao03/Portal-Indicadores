@@ -1153,7 +1153,3 @@ body.modo-tv .postar-btn { display: none !important; }
 #semanal .pt-pill { font-size: 12.5px; }
 #semanal .rs-tbl td.rs-ev.rs-melhor { color: var(--color-ok); }
 #semanal .rs-tbl td.rs-ev.rs-pior { color: var(--color-bad); }
-#semanal .rs-acoes { display: flex; gap: 6px; }
-#semanal .rs-mini { font: inherit; font-size: 12px; font-weight: 600; color: var(--imile-azul); background: transparent; border: 1px solid color-mix(in srgb, var(--imile-azul) 35%, transparent); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
-@media (prefers-color-scheme: dark) { #semanal .rs-mini { color: #8fb0ff; border-color: #34406a; } }
-#semanal .rs-mini:disabled { opacity: .6; cursor: wait; }

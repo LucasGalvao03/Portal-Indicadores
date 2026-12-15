@@ -54,7 +54,7 @@
   async function capturar(sec) {
     const fundo = getComputedStyle(document.body).backgroundColor || '#0b1020';
     // não entram no print: botões/chat do site e TODOS os enfeites sazonais (natal, ano novo, neve, etc.)
-    const ignorar = ['postar-btn', 'rs-pdf-btn', 'rs-mini', 'tv-btn', 'tv-wrap', 'chat-btn', 'chat-painel', 'tt-pilha',
+    const ignorar = ['postar-btn', 'rs-pdf-btn', 'tv-btn', 'tv-wrap', 'chat-btn', 'chat-painel', 'tt-pilha',
       'natal-fita', 'natal-arvore', 'neve-site', 'treno', 'rappel', 'espia',
       'an-fita', 'an-tag', 'an-confete', 'an-floco', 'confete', 'fogo', 'an-faixa'];
     const fora = (n) => !(n.classList && ignorar.some((c) => n.classList.contains(c)));

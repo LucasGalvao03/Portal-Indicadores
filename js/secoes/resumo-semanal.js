@@ -125,27 +125,6 @@
     };
     t.addEventListener('input', anota);
     box.append(t);
-    if (c !== 'responsavel') {
-      // ✨ Resumir: a IA reescreve curto, em linguagem de operação logística (dá pra desfazer)
-      const acoes = el('div', 'rs-acoes');
-      const bt = el('button', 'rs-mini', '✨ Resumir'); bt.type = 'button';
-      bt.title = 'Reescreve o texto de forma curta, em termos logísticos';
-      const desfaz = el('button', 'rs-mini', '↩ Desfazer'); desfaz.type = 'button'; desfaz.hidden = true;
-      let antes = '';
-      bt.addEventListener('click', async (ev) => {
-        ev.preventDefault();
-        if (!t.value.trim()) { t.focus(); return; }
-        bt.disabled = true; bt.textContent = '✨ Resumindo…';
-        try {
-          const j = await window.portalApi('resumir', {metodo: 'POST', corpo: {texto: t.value, campo: c, indicador: r.indicador, dc: r.dc}});
-          if (j.texto) { antes = t.value; t.value = j.texto; anota(); desfaz.hidden = false; }
-          bt.textContent = '✨ Resumir';
-        } catch (e) { bt.textContent = '⚠ ' + e.message.slice(0, 50); setTimeout(() => { bt.textContent = '✨ Resumir'; }, 3500); }
-        bt.disabled = false;
-      });
-      desfaz.addEventListener('click', (ev) => { ev.preventDefault(); t.value = antes; anota(); desfaz.hidden = true; });
-      acoes.append(bt, desfaz); box.append(acoes);
-    }
     return box;
   }
 
