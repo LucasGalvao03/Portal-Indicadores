@@ -33,7 +33,7 @@
   // ---------- estado ----------
   let banco = null, admin = false, erroBanco = null, pedindo = false;
   const rascunho = new Map(); // "semana|indicador|dc" → {explicacao, solucao, responsavel} ainda não gravados
-  let desenhado = '', semanaEscolhida = null;
+  let desenhado = '', semanaEscolhida = null, semNaTela = null;
 
   async function carregar() {
     if (pedindo) return; pedindo = true;
@@ -118,12 +118,34 @@
     if (linhas > 1) t.rows = linhas; else t.type = 'text';
     t.value = r[c] || '';
     t.placeholder = c === 'responsavel' ? 'Quem' : c === 'explicacao' ? 'Por que aconteceu' : 'O que vai ser feito';
-    t.addEventListener('input', () => {
+    const anota = () => {
       const atual = rascunho.get(r.chave) || {explicacao: r.explicacao, solucao: r.solucao, responsavel: r.responsavel};
       atual[c] = t.value; rascunho.set(r.chave, atual);
       document.querySelectorAll('#semanal .rs-pendente').forEach((p) => { p.hidden = false; });
-    });
+    };
+    t.addEventListener('input', anota);
     box.append(t);
+    if (c !== 'responsavel') {
+      // ✨ Resumir: a IA reescreve curto, em linguagem de operação logística (dá pra desfazer)
+      const acoes = el('div', 'rs-acoes');
+      const bt = el('button', 'rs-mini', '✨ Resumir'); bt.type = 'button';
+      bt.title = 'Reescreve o texto de forma curta, em termos logísticos';
+      const desfaz = el('button', 'rs-mini', '↩ Desfazer'); desfaz.type = 'button'; desfaz.hidden = true;
+      let antes = '';
+      bt.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        if (!t.value.trim()) { t.focus(); return; }
+        bt.disabled = true; bt.textContent = '✨ Resumindo…';
+        try {
+          const j = await window.portalApi('resumir', {metodo: 'POST', corpo: {texto: t.value, campo: c, indicador: r.indicador, dc: r.dc}});
+          if (j.texto) { antes = t.value; t.value = j.texto; anota(); desfaz.hidden = false; }
+          bt.textContent = '✨ Resumir';
+        } catch (e) { bt.textContent = '⚠ ' + e.message.slice(0, 50); setTimeout(() => { bt.textContent = '✨ Resumir'; }, 3500); }
+        bt.disabled = false;
+      });
+      desfaz.addEventListener('click', (ev) => { ev.preventDefault(); t.value = antes; anota(); desfaz.hidden = true; });
+      acoes.append(bt, desfaz); box.append(acoes);
+    }
     return box;
   }
 
@@ -186,6 +208,7 @@
     const chave = [sem, filtroDc, filtroInd, vivo().length, (banco || []).length, admin, erroBanco].join('|');
     if (chave === desenhado && box.childElementCount) return; // não redesenha por cima do que está sendo digitado
     desenhado = chave;
+    semNaTela = sem;
 
     const fim = soma(sem, 6);
     const todas = indsVisiveis().flatMap((ind) => dcsVisiveis().map((dc) => linha(sem, ind, dc))).filter(Boolean);
@@ -243,6 +266,18 @@
     indsVisiveis().forEach((ind) => { const c = cardIndicador(sem, ind); if (c) filhos.push(c); });
     box.replaceChildren(...filhos);
   });
+
+  // dados para o relatório em PDF e a mensagem do grupo (resumo-relatorio.js): sempre os 3 DCs, sem filtro
+  window.PORTAL_RESUMO = {
+    IND, ORDEM, DCS, SUPERVISOR, soma, diaTxt,
+    semana: () => semNaTela || semanaAtual(),
+    pronto: () => banco !== null,
+    linhas: (sem) => ORDEM.flatMap((ind) => DCS.map((dc) => {
+      const r = linha(sem, ind, dc); if (!r) return null;
+      const ant = linha(soma(sem, -7), ind, dc);
+      return {...r, ant, ev: evolucao(r, ant)};
+    })).filter(Boolean),
+  };
 
   // avisa antes de sair com texto não gravado
   window.addEventListener('beforeunload', (e) => { if (rascunho.size) { e.preventDefault(); e.returnValue = ''; } });

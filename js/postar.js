@@ -54,7 +54,7 @@
   async function capturar(sec) {
     const fundo = getComputedStyle(document.body).backgroundColor || '#0b1020';
     // não entram no print: botões/chat do site e TODOS os enfeites sazonais (natal, ano novo, neve, etc.)
-    const ignorar = ['postar-btn', 'tv-btn', 'tv-wrap', 'chat-btn', 'chat-painel', 'tt-pilha',
+    const ignorar = ['postar-btn', 'rs-pdf-btn', 'rs-mini', 'tv-btn', 'tv-wrap', 'chat-btn', 'chat-painel', 'tt-pilha',
       'natal-fita', 'natal-arvore', 'neve-site', 'treno', 'rappel', 'espia',
       'an-fita', 'an-tag', 'an-confete', 'an-floco', 'confete', 'fogo', 'an-faixa'];
     const fora = (n) => !(n.classList && ignorar.some((c) => n.classList.contains(c)));
@@ -108,12 +108,15 @@
         imagens.push(await capturar(sec));
       }
       if (vistaAtual && vistaAtual.getAttribute('aria-pressed') !== 'true') vistaAtual.click(); // volta pra visão que estava
-      const arquivo = await baseViva(sec); // base atual (null se a aba não tiver "Baixar base")
+      // abas com gancho próprio (ex.: Resumo semanal → mensagem do grupo + PDF bilíngue)
+      const gancho = (window.PORTAL_POSTAR || {})[aba];
+      if (gancho && gancho.anexo) btn.textContent = '📄 Gerando PDF…';
+      const arquivo = gancho && gancho.anexo ? await gancho.anexo() : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base")
       btn.textContent = '📤 Enviando…';
       await window.portalApi('postar', {metodo: 'POST', corpo: {
-        aba, titulo: `${nome} · ${data}`, link: SITE + '#' + aba,
-        resumo: [`**${nome}**`, `📅 ${data}`, 'Detalhes e base no portal 👇'],
-        imagens, arquivo,
+        aba, titulo: gancho && gancho.titulo ? gancho.titulo() : `${nome} · ${data}`, link: SITE + '#' + aba,
+        resumo: gancho && gancho.resumo ? gancho.resumo() : [`**${nome}**`, `📅 ${data}`, 'Detalhes e base no portal 👇'],
+        imagens, arquivo: arquivo ? {nome: arquivo.nome, b64: arquivo.b64} : null,
       }});
       btn.textContent = '✅ Postado!';
       setTimeout(() => { btn.textContent = txt0; btn.disabled = false; }, 2600);
