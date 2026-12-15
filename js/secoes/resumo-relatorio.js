@@ -327,7 +327,7 @@
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.semanal = {
     titulo: () => { const s = R().semana(); return `Resumo Semanal de Indicadores · ${PT.dData(s)} a ${PT.dData(R().soma(s, 6))}`; },
-    resumo: () => mensagem(R().semana()),
+    resumo: () => [], // texto completo vai nos PDFs em anexo; no grupo manda só a imagem
     anexos: () => gerarDois(R().semana()),
   };
   window.PORTAL_RELATORIO = {gerarPDF, gerarDois, mensagem};
