@@ -112,13 +112,14 @@
       const gancho = (window.PORTAL_POSTAR || {})[aba];
       if (gancho && gancho.anexos) btn.textContent = '📄 Gerando PDFs…';
       const anexos = gancho && gancho.anexos ? await gancho.anexos() : null; // vários arquivos (ex.: PDF português + PDF mandarim)
-      const arquivo = anexos ? null : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base")
+      const arquivo = (anexos || (gancho && gancho.ranking)) ? null : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base", ou no ranking que é só imagem)
       btn.textContent = '📤 Enviando…';
       await window.portalApi('postar', {metodo: 'POST', corpo: {
         aba, titulo: gancho && gancho.titulo ? gancho.titulo() : `${nome} · ${data}`, link: SITE + '#' + aba,
         resumo: gancho && gancho.resumo ? gancho.resumo() : [`**${nome}**`, `📅 ${data}`, 'Detalhes e base no portal 👇'],
         imagens, arquivo: arquivo ? {nome: arquivo.nome, b64: arquivo.b64} : null,
         arquivos: anexos ? anexos.map((f) => ({nome: f.nome, b64: f.b64})) : undefined,
+        ranking: gancho && gancho.ranking ? gancho.ranking() : undefined, // dados do ranking: o texto (com @menções reais) é montado no servidor
       }});
       btn.textContent = '✅ Postado!';
       setTimeout(() => { btn.textContent = txt0; btn.disabled = false; }, 2600);

@@ -111,4 +111,24 @@
     const sel = cur();
     box.replaceChildren(...IND.map((def) => miniTabela(def, g.data.filter((x) => x.periodo === sel && x.indicador === def[0]))));
   });
+
+  // gancho do "📣 Postar no grupo": manda o print + os dados do ranking; o texto (com @menções reais
+  // dos supervisores e gerentes) é montado no servidor, que guarda os open_id do Feishu em segredo.
+  const janelaSemana = () => {
+    const g = dash.data('ranking_total');
+    const r = g && g.status === 'ok' ? g.data.find((x) => x.periodo === cur()) : null;
+    const m = (r && r.periodo_txt || '').match(/(\d{2}\/\d{2}) a (\d{2}\/\d{2})/);
+    return m ? `${m[1]} a ${m[2]}` : '';
+  };
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.ranking = {
+    titulo: () => { const s = janelaSemana(); return `🏆 RANKING DE INDICADORES${s ? ' – Semana ' + s : ''}`; },
+    ranking: () => {
+      const g = dash.data('ranking_total');
+      if (!g || g.status !== 'ok') return {linhas: []};
+      const linhas = g.data.filter((x) => x.periodo === cur()).sort((a, b) => a.posicao - b.posicao)
+        .map((r) => ({dc: r.dc, pts: r.total, estrela: r.desafios, meta: r.metas, fora: r.falhas}));
+      return {semana: janelaSemana(), linhas};
+    },
+  };
 })();
