@@ -15,7 +15,10 @@
     'Pontualidade de Transporte': {fmt: 'pct2', melhor: 'menor', uni: 'pp', destaque: 'Dia com mais rotas atrasadas', pior: (v) => PT.fmt(v, 'int') + ' rotas atrasadas', sufixo: ' de atraso'},
   };
   const ORDEM = Object.keys(IND);
-  const CAMPOS = ['explicacao', 'solucao', 'responsavel'];
+  const SUPERVISOR = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  const lerFiltro = () => { try { const v = localStorage.getItem('rs_filtro_dc'); return DCS.includes(v) ? v : null; } catch (e) { return null; } };
+  let filtroDc = lerFiltro(); // null = todos os DCs
+  const dcsVisiveis = () => (filtroDc ? [filtroDc] : DCS);
 
   const el = (t, c, x) => PT.el(t, c, x);
   const D = (s) => new Date(s + 'T00:00:00Z');
@@ -124,13 +127,13 @@
 
   function cardIndicador(sem, ind) {
     const cfg = IND[ind];
-    const rows = DCS.map((dc) => linha(sem, ind, dc)).filter(Boolean);
+    const rows = dcsVisiveis().map((dc) => linha(sem, ind, dc)).filter(Boolean);
     if (!rows.length) return null;
     const card = el('div', 'pt-card rs-card');
     const cab = el('div', 'rs-cab');
     const nOk = rows.filter((r) => r.status && r.status !== 'Fora da meta').length;
     cab.append(el('h3', '', ind), el('span', 'pt-sub', cfg.destaque));
-    if (nOk === rows.length) cab.append(el('span', 'rs-ok', '✅ todos os DCs na meta'));
+    if (nOk === rows.length) cab.append(el('span', 'rs-ok', rows.length > 1 ? '✅ todos os DCs na meta' : '✅ na meta'));
     card.append(cab);
 
     const wrap = el('div', 'pt-tbl-wrap');
@@ -178,12 +181,12 @@
     const semanas = listaSemanas();
     if (!semanas.length) { box.replaceChildren(el('p', 'pt-note', 'Sem dados de semanas ainda.')); return; }
     const sem = semanas.includes(semanaEscolhida) ? semanaEscolhida : (semanaAtual() || semanas[0]);
-    const chave = [sem, vivo().length, (banco || []).length, admin, erroBanco].join('|');
+    const chave = [sem, filtroDc, vivo().length, (banco || []).length, admin, erroBanco].join('|');
     if (chave === desenhado && box.childElementCount) return; // não redesenha por cima do que está sendo digitado
     desenhado = chave;
 
     const fim = soma(sem, 6);
-    const todas = ORDEM.flatMap((ind) => DCS.map((dc) => linha(sem, ind, dc))).filter(Boolean);
+    const todas = ORDEM.flatMap((ind) => dcsVisiveis().map((dc) => linha(sem, ind, dc))).filter(Boolean);
     const ok = todas.filter((r) => r.status && r.status !== 'Fora da meta').length;
     const evs = todas.map((r) => evolucao(r, linha(soma(sem, -7), r.indicador, r.dc))).filter((e) => e && e.txt !== '= Igual');
     const melhorou = evs.filter((e) => e.melhorou).length, piorou = evs.length - melhorou;
@@ -197,6 +200,17 @@
     sel.value = sem;
     sel.onchange = () => { semanaEscolhida = sel.value; desenhado = ''; dash.render(); };
     lab.append(sel); barra.append(lab);
+    const muda = (v) => { filtroDc = DCS.includes(v) ? v : null; try { localStorage.setItem('rs_filtro_dc', filtroDc || ''); } catch (e) { /* sem armazenamento */ } desenhado = ''; dash.render(); };
+    const labDc = el('label', '', 'DC ');
+    const selDc = el('select', 'dash-select');
+    selDc.append(new Option('Todos', ''), ...DCS.map((dc) => new Option(dc, dc)));
+    selDc.value = filtroDc || ''; selDc.onchange = () => muda(selDc.value);
+    labDc.append(selDc); barra.append(labDc);
+    const labSup = el('label', '', 'Supervisor ');
+    const selSup = el('select', 'dash-select');
+    selSup.append(new Option('Todos', ''), ...DCS.map((dc) => new Option(`${SUPERVISOR[dc]} (${dc.replace('DC-', '')})`, dc)));
+    selSup.value = filtroDc || ''; selSup.onchange = () => muda(selSup.value);
+    labSup.append(selSup); barra.append(labSup);
     const info = el('span', 'pt-note');
     if (fotos.length) { const f = fotos.map((r) => r.salvo_em).sort().pop(); info.textContent = `📌 Semana salva em ${quando(f)}${fotos[0].por && fotos[0].por !== 'importado do Excel' ? ' por ' + fotos[0].por : fotos[0].por ? ' (importada do Excel)' : ''}`; }
     else info.textContent = sem === semanaAtual() ? '🔄 Números ao vivo — ainda não salva' : 'Ainda não salva';
@@ -212,7 +226,9 @@
     const resumo = el('p', 'rs-lede');
     resumo.append(el('b', '', `${ok} de ${todas.length}`), document.createTextNode(' resultados dentro da meta ou com desafio atingido'));
     if (evs.length) resumo.append(document.createTextNode(` · em relação à semana anterior, `), el('b', 'rs-melhor', `${melhorou} melhoraram`), document.createTextNode(' e '), el('b', 'rs-pior', `${piorou} pioraram`));
-    resumo.append(document.createTextNode(` · semana operacional de ${PT.dData(sem)} a ${PT.dData(fim)}.`));
+    resumo.append(document.createTextNode(` · semana operacional de ${PT.dData(sem)} a ${PT.dData(fim)}`));
+    if (filtroDc) resumo.append(document.createTextNode(' · '), el('b', '', `${filtroDc} (supervisor: ${SUPERVISOR[filtroDc]})`));
+    resumo.append(document.createTextNode('.'));
 
     const filhos = [barra, resumo];
     if (erroBanco) filhos.push(el('p', 'pt-note rs-erro', 'Não consegui ler os planos de ação guardados: ' + erroBanco));

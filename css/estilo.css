@@ -1130,3 +1130,26 @@ body.modo-tv .postar-btn { display: none !important; }
 .rs-btn-forte { color: #fff; background: var(--imile-azul, #1E4FD8); border-color: transparent; }
 .rs-btn:disabled { opacity: .6; cursor: wait; }
 .rs-erro { color: var(--color-bad); }
+
+/* Resumo semanal: mais contraste (principalmente no modo claro) */
+#semanal { --rs-sec: #3b4458; }
+@media (prefers-color-scheme: dark) { #semanal { --rs-sec: #c3cad8; } }
+#semanal .pt-sec-head p, #semanal .rs-lede, #semanal .rs-barra, #semanal .pt-note, #semanal .rs-cab .pt-sub { color: var(--rs-sec); }
+#semanal .rs-barra { font-size: 13px; }
+#semanal .rs-barra label { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+#semanal .rs-barra .dash-select { font-size: 13px; padding: 5px 8px; }
+#semanal .rs-lede { font-size: 15px; }
+#semanal .rs-tbl { font-size: 14px; }
+#semanal .rs-tbl th { color: var(--rs-sec); font-size: 12px; }
+#semanal .rs-tbl td, #semanal .rs-tbl .muted { color: var(--color-fg); }
+#semanal .rs-tbl tr.rs-fora .rs-res { color: var(--color-bad); }
+#semanal .rs-rot { color: var(--rs-sec); font-size: 11.5px; }
+#semanal .rs-ant { color: var(--color-fg); font-size: 13px; border: 1px solid var(--color-border-line); }
+#semanal .rs-ant p, #semanal .rs-txt { color: var(--color-fg); }
+#semanal .rs-vazio { color: var(--rs-sec); font-style: italic; }
+#semanal .rs-in { font-size: 14px; border-color: color-mix(in srgb, var(--color-fg) 22%, transparent); }
+#semanal .rs-in::placeholder { color: color-mix(in srgb, var(--rs-sec) 75%, transparent); }
+#semanal .rs-ev { font-size: 13px; font-weight: var(--cds-font-weight-medium); }
+#semanal .pt-pill { font-size: 12.5px; }
+#semanal .rs-tbl td.rs-ev.rs-melhor { color: var(--color-ok); }
+#semanal .rs-tbl td.rs-ev.rs-pior { color: var(--color-bad); }
