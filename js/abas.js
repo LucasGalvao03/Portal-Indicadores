@@ -1,6 +1,6 @@
 /* ---------- abas ---------- */
 (() => {
-  const ABAS = ['visao', 'ranking', 'aovivo', 'expedicao', 'offloading', 'noscan', 'notracking', 'erro', 'eficiencia', 'pontualidade', 'lost', 'sacas'];
+  const ABAS = ['visao', 'ranking', 'semanal', 'aovivo', 'expedicao', 'offloading', 'noscan', 'notracking', 'erro', 'eficiencia', 'pontualidade', 'lost', 'sacas'];
   function abrir(id, link) {
     if (!ABAS.includes(id)) id = 'visao';
     document.querySelectorAll('.pt-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));

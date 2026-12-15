@@ -16,7 +16,7 @@
   const dt = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${p2(d.getDate())}/${p2(d.getMonth() + 1)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   const dia = (iso) => { const d = new Date(iso); return isNaN(d) ? null : `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const prim = (nome) => (nome || '—').split(' ').slice(0, 2).join(' ');
-  const NOMES = {visao: 'Visão geral', ranking: 'Ranking', aovivo: 'Ao vivo · Receb.', expedicao: 'Ao vivo · Exped.', offloading: 'OffLoading', noscan: 'No Scan', notracking: 'No Tracking', erro: 'Erro de Triagem', eficiencia: 'Eficiência HC', pontualidade: 'Pontualidade', lost: 'Lost', sacas: 'Controle de Sacas', inicio: 'Início'};
+  const NOMES = {visao: 'Visão geral', ranking: 'Ranking', semanal: 'Resumo semanal', aovivo: 'Ao vivo · Receb.', expedicao: 'Ao vivo · Exped.', offloading: 'OffLoading', noscan: 'No Scan', notracking: 'No Tracking', erro: 'Erro de Triagem', eficiencia: 'Eficiência HC', pontualidade: 'Pontualidade', lost: 'Lost', sacas: 'Controle de Sacas', inicio: 'Início'};
   const nomeAba = (a) => NOMES[a] || a;
   const REPNOME = {descarga: 'Descarregamento', consolida: 'Consolidação', carga: 'Expedição'};
   const DCORD = ['DC-PI2', 'DC-CE1', 'DC-PI3'];

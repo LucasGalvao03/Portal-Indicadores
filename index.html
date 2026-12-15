@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png?v=2">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-<link rel="stylesheet" href="css/estilo.css?v=202612102241">
+<link rel="stylesheet" href="css/estilo.css?v=202612142200">
 </head>
 <body>
 <div id="dash-root">
@@ -23,6 +23,7 @@
       <div class="pt-navgrp">Geral</div>
       <button class="pt-tab" role="tab" data-tab="visao" aria-selected="true">Visão geral</button>
       <button class="pt-tab" role="tab" data-tab="ranking" aria-selected="false">Ranking</button>
+      <button class="pt-tab" role="tab" data-tab="semanal" aria-selected="false">Resumo semanal</button>
       <button class="pt-tab" role="tab" data-tab="aovivo" aria-selected="false"><span class="av-dot"></span>Ao vivo · Recebimento</button>
       <button class="pt-tab" role="tab" data-tab="expedicao" aria-selected="false"><span class="av-dot"></span>Ao vivo · Expedição</button>
       <div class="pt-navgrp">Indicadores</div>
@@ -71,6 +72,17 @@
     <div class="pt-podium rk-podio" id="ranking-podio" data-draw="ranking-podio" data-source="ranking_total"></div>
     <p class="pt-sub rk-leg">★ bateu o desafio (peso + 5) · ✔ bateu a meta (peso) · ✖ não bateu (0). Total possível: 130 pontos.</p>
     <div class="rk-grid" data-draw="ranking-tabelas" data-source="ranking"></div>
+  </section>
+
+  <!-- ===================== RESUMO SEMANAL (plano de ação) ===================== -->
+  <section class="pt-sec" id="semanal" hidden>
+    <div class="pt-sec-head">
+      <div>
+        <h2>Resumo semanal · Resultados e plano de ação</h2>
+        <p>Pior dia, resultado da semana, meta, desafio e evolução de cada DC, com a explicação e o plano de ação da semana anterior e da atual. Os números vêm direto das bases; ao salvar a semana, ela fica guardada no histórico.</p>
+      </div>
+    </div>
+    <div id="semanal-painel" class="rs-painel" data-draw="semanal-painel" data-source="resumo"></div>
   </section>
 
   <!-- ===================== OFFLOADING ===================== -->
@@ -203,9 +215,10 @@
 <script src="js/fontes-e-calculos.js?v=202612021210"></script>
 <script src="js/utils.js?v=202612072338"></script>
 <script src="js/periodo.js?v=202612071836"></script>
-<script src="js/abas.js?v=202612121549"></script>
+<script src="js/abas.js?v=202612142200"></script>
 <script src="js/desenhos-genericos.js?v=202612021210"></script>
 <script src="js/secoes/visao-geral.js?v=202612021210"></script>
+<script src="js/secoes/resumo-semanal.js?v=202612142200"></script>
 <script src="js/secoes/ranking.js?v=202612082047"></script>
 <script src="js/secoes/graficos-diarios.js?v=202612021210"></script>
 <script src="js/secoes/offloading.js?v=202612082039"></script>
@@ -228,10 +241,10 @@
 <script src="js/inicio.js?v=202612121549"></script>
 <script src="js/atualizacao.js?v=202612021210"></script>
 <script src="js/rastro.js?v=202612021210"></script>
-<script src="js/admin.js?v=202612072355"></script>
+<script src="js/admin.js?v=202612142200"></script>
 <script src="js/cenario.js?v=202612021210"></script>
 <script src="js/marca.js?v=202612021210"></script>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
-<script src="js/postar.js?v=202612071839"></script>
+<script src="js/postar.js?v=202612142200"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@
   const NOME = {
     visao: 'Visão Geral — Indicadores',
     ranking: 'Ranking dos DCs',
+    semanal: 'Resumo Semanal de Indicadores',
     aovivo: 'Ao vivo — Recebimento',
     expedicao: 'Ao vivo — Expedição',
     offloading: 'OffLoading / ConsolidateBag',
