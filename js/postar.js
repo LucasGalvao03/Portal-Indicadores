@@ -110,13 +110,15 @@
       if (vistaAtual && vistaAtual.getAttribute('aria-pressed') !== 'true') vistaAtual.click(); // volta pra visão que estava
       // abas com gancho próprio (ex.: Resumo semanal → mensagem do grupo + PDF bilíngue)
       const gancho = (window.PORTAL_POSTAR || {})[aba];
-      if (gancho && gancho.anexo) btn.textContent = '📄 Gerando PDF…';
-      const arquivo = gancho && gancho.anexo ? await gancho.anexo() : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base")
+      if (gancho && gancho.anexos) btn.textContent = '📄 Gerando PDFs…';
+      const anexos = gancho && gancho.anexos ? await gancho.anexos() : null; // vários arquivos (ex.: PDF português + PDF mandarim)
+      const arquivo = anexos ? null : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base")
       btn.textContent = '📤 Enviando…';
       await window.portalApi('postar', {metodo: 'POST', corpo: {
         aba, titulo: gancho && gancho.titulo ? gancho.titulo() : `${nome} · ${data}`, link: SITE + '#' + aba,
         resumo: gancho && gancho.resumo ? gancho.resumo() : [`**${nome}**`, `📅 ${data}`, 'Detalhes e base no portal 👇'],
         imagens, arquivo: arquivo ? {nome: arquivo.nome, b64: arquivo.b64} : null,
+        arquivos: anexos ? anexos.map((f) => ({nome: f.nome, b64: f.b64})) : undefined,
       }});
       btn.textContent = '✅ Postado!';
       setTimeout(() => { btn.textContent = txt0; btn.disabled = false; }, 2600);

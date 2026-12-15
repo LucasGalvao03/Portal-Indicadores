@@ -1,7 +1,7 @@
 /* ===== Resumo semanal → mensagem do grupo + PDF bilíngue (português / 中文) =====
  * Usa window.PORTAL_RESUMO (resumo-semanal.js). O botão "📣 Postar no grupo" (postar.js) manda:
  *   • o texto no formato da mensagem do grupo (com @Todos), • o print da aba, • o PDF em anexo.
- * O PDF é montado em HTML (páginas A4), fotografado com html-to-image e juntado com jsPDF.
+ * São dois PDFs (português e mandarim). Cada um é montado em HTML (páginas A4), fotografado com html-to-image e juntado com jsPDF.
  * Textos livres (explicação/plano) são traduzidos para mandarim pelo tradutor do Feishu (função portal).
  */
 (() => {
@@ -86,7 +86,7 @@
     }).filter(Boolean);
     if (att.length) { t.push(''); t.push('📌 **Pontos de atenção (fora da meta):**'); t.push(...att); }
     t.push('');
-    t.push('📄 Relatório completo em PDF (português / 中文) em anexo.');
+    t.push('📄 Relatório completo em PDF em anexo: um em português e outro em mandarim (中文).');
     return t;
   }
 
@@ -144,8 +144,39 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const stCls = (s) => (s === 'Desafio atingido' ? 'st-d' : s === 'Dentro da meta' ? 'st-m' : s === 'Fora da meta' ? 'st-f' : 'st-s');
   const stIco = (s) => (s === 'Desafio atingido' ? '🏆' : s === 'Dentro da meta' ? '✅' : s === 'Fora da meta' ? '❌' : '➖');
-  const pill = (s) => `<span class="rp-pill ${stCls(s)}">${stIco(s)} ${esc(s || 'Sem dados')} · ${ZH[s || 'Sem dados']}</span>`;
-  const evHtml = (r) => (!r.ev ? '—' : r.ev.txt === '= Igual' ? '= Igual 持平' : `<span class="${r.ev.melhorou ? 'ev-m' : 'ev-p'}">${esc(r.ev.txt)}<br>${r.ev.melhorou ? '改善' : '恶化'}</span>`);
+
+  // ---------- textos por idioma (pt = português, zh = 中文) ----------
+  const DIA_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const NOME_ZH = {'OffLoading': '集包率', 'No Scan': '无扫描率', 'No Tracking': '无轨迹件 (4天以上)', 'Erro de Triagem': '分拣错误率', 'Eficiência HC': '人效', 'Pontualidade de Transporte': '运输准点'};
+  function idioma(lg) {
+    const zh = lg === 'zh';
+    const T = (pt, cn) => (zh ? cn : pt);
+    const nome = (ind) => (zh ? NOME_ZH[ind] : ind);
+    const st = (s) => (zh ? ZH[s || 'Sem dados'] : (s || 'Sem dados'));
+    const dia = (d) => { if (!d) return '—'; if (!zh) return R().diaTxt(d); const x = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return DIA_ZH[x.getUTCDay()] + ' ' + PT.dData(d); };
+    const valor = (r) => {
+      const c = R().IND[r.indicador];
+      if (r.resultado == null) return T('sem dados', '无数据');
+      const v = PT.fmt(r.resultado, c.fmt);
+      if (r.indicador === 'Eficiência HC') return v + T(' pac/pessoa', ' 件/人');
+      if (r.indicador === 'Pontualidade de Transporte') return T(v + ' de atraso', '延误 ' + v);
+      return v + (r.indicador === 'No Tracking' ? T('', ' 件') : '');
+    };
+    const pior = (r) => {
+      if (r.pior_valor == null) return '—';
+      const n = PT.fmt(r.pior_valor, r.indicador === 'OffLoading' ? 'pct2' : 'int');
+      const u = {'OffLoading': ['', ''], 'No Scan': [' sem registro', ' 单无扫描'], 'Erro de Triagem': [' erros', ' 件错分'], 'Eficiência HC': [' pac/pessoa', ' 件/人'], 'Pontualidade de Transporte': [' rotas atrasadas', ' 条线路延误']}[r.indicador] || ['', ''];
+      return n + T(u[0], u[1]);
+    };
+    const ev = (r) => {
+      if (!r.ev) return '—';
+      if (r.ev.txt === '= Igual') return T('= Igual', '= 持平');
+      const t = zh ? r.ev.txt.replace('p.p.', '个百分点').replace('pac/pessoa', '件/人').replace('pedidos', '件') : r.ev.txt;
+      return `<span class="${r.ev.melhorou ? 'ev-m' : 'ev-p'}">${esc(t)} ${T(r.ev.melhorou ? 'melhorou' : 'piorou', r.ev.melhorou ? '改善' : '恶化')}</span>`;
+    };
+    const falta = (r) => { const g = gap(r); return g ? (zh ? g.zh : g.txt) : '—'; };
+    return {zh, T, nome, st, dia, valor, pior, ev, falta};
+  }
 
   async function traduzir(textos) {
     const unicos = [...new Set(textos.filter((t) => t && t.trim()))];
@@ -156,81 +187,78 @@
     } catch (e) { console.warn('tradução do PDF:', e); return new Map(); }
   }
 
-  function blocos(sem, L, zh) {
+  function blocos(sem, L, I, trad) {
+    const {T} = I;
+    const livre = (t) => (I.zh ? (trad.get(t) || t) : t); // texto digitado: no PDF em mandarim vai traduzido (se o tradutor falhar, fica o original)
     const fim = R().soma(sem, 6);
     const ok = L.filter(okSt).length, des = L.filter((r) => r.status === 'Desafio atingido').length, fo = L.filter(fora).length;
     const A = analise(L);
     const out = [];
-    // visão geral
     const vg = h('div');
-    vg.append(h('div', 'rp-h2', 'Visão geral <span>总览</span>'));
+    vg.append(h('div', 'rp-h2', T('Visão geral', '总览')));
     vg.append(h('div', 'rp-kpis', `
-      <div class="rp-kpi"><b>✅ ${ok}/${L.length}</b><span>na meta ou desafio<br>达标或达成挑战</span></div>
-      <div class="rp-kpi"><b>🏆 ${des}</b><span>desafios atingidos<br>达成挑战目标</span></div>
-      <div class="rp-kpi"><b>❌ ${fo}</b><span>fora da meta<br>未达标</span></div>
-      <div class="rp-kpi"><b><span style="display:inline;font-size:24px;color:#13804a">▲${A.mel.length}</span> <span style="display:inline;font-size:24px;color:#c62f2f">▼${A.pio.length}</span></b><span>melhoraram / pioraram vs semana anterior<br>环比 改善 / 恶化</span></div>`));
+      <div class="rp-kpi"><b>✅ ${ok}/${L.length}</b><span>${T('na meta ou com desafio atingido', '达标或达成挑战目标')}</span></div>
+      <div class="rp-kpi"><b>🏆 ${des}</b><span>${T('desafios atingidos', '达成挑战目标')}</span></div>
+      <div class="rp-kpi"><b>❌ ${fo}</b><span>${T('fora da meta', '未达标')}</span></div>
+      <div class="rp-kpi"><b><span style="display:inline;font-size:24px;color:#13804a">▲${A.mel.length}</span> <span style="display:inline;font-size:24px;color:#c62f2f">▼${A.pio.length}</span></b><span>${T('melhoraram / pioraram vs semana anterior', '较上周 改善 / 恶化')}</span></div>`));
     out.push(vg);
-    // quadro geral indicador × DC
     const qd = h('div');
-    qd.append(h('div', 'rp-h2', 'Quadro de resultados <span>结果一览</span>'));
-    let tb = '<table class="rp-grid"><tr><th>Indicador 指标</th>' + R().DCS.map((dc) => `<th>${dc}<br><span style="font-weight:400">${esc(R().SUPERVISOR[dc])}</span></th>`).join('') + '</tr>';
+    qd.append(h('div', 'rp-h2', T('Quadro de resultados', '结果一览')));
+    let tb = `<table class="rp-grid"><tr><th>${T('Indicador', '指标')}</th>` + R().DCS.map((dc) => `<th>${dc}<br><span style="font-weight:400">${esc(R().SUPERVISOR[dc])}</span></th>`).join('') + '</tr>';
     for (const ind of R().ORDEM) {
-      tb += `<tr><td>${EMOJI[ind]} ${esc(ind)}<br><span style="font-weight:400;color:#5b6478;font-size:11.5px">${ZH[ind]}</span></td>`;
+      tb += `<tr><td>${EMOJI[ind]} ${esc(I.nome(ind))}</td>`;
       for (const dc of R().DCS) {
         const r = L.find((x) => x.indicador === ind && x.dc === dc);
-        tb += `<td>${r ? `<span class="rp-c ${stCls(r.status)}">${stIco(r.status)} ${esc(fmtV(r))}</span>` : '—'}</td>`;
+        tb += `<td>${r ? `<span class="rp-c ${stCls(r.status)}">${stIco(r.status)} ${esc(I.valor(r))}</span>` : '—'}</td>`;
       }
       tb += '</tr>';
     }
     qd.append(h('div', '', tb + '</table>'));
     out.push(qd);
-    // desempenho por DC
     const pd = h('div');
-    pd.append(h('div', 'rp-h2', 'Desempenho por DC <span>各中心表现</span>'));
+    pd.append(h('div', 'rp-h2', T('Desempenho por DC', '各中心表现')));
     pd.append(h('div', 'rp-dcs', R().DCS.map((dc) => {
       const rs = L.filter((r) => r.dc === dc), k = rs.filter(okSt).length;
       const m = rs.filter((r) => r.ev && r.ev.melhorou).length, p = rs.filter((r) => r.ev && r.ev.txt !== '= Igual' && !r.ev.melhorou).length;
       return `<div class="rp-dc"><b>${dc}</b><br><span style="color:#3b4458">👤 ${esc(R().SUPERVISOR[dc])}</span>
         <div class="rp-bar"><i style="width:${rs.length ? Math.round((k / rs.length) * 100) : 0}%"></i></div>
-        ${k} de ${rs.length} na meta · 达标 ${k}/${rs.length}<br><span class="ev-m">▲ ${m}</span> · <span class="ev-p">▼ ${p}</span> vs semana anterior 环比</div>`;
+        ${T(`${k} de ${rs.length} na meta`, `达标 ${k}/${rs.length}`)}<br><span class="ev-m">▲ ${m}</span> · <span class="ev-p">▼ ${p}</span> ${T('vs semana anterior', '较上周')}</div>`;
     }).join('')));
     out.push(pd);
-    // análise de melhoras
     const an = h('div');
-    an.append(h('div', 'rp-h2', 'Análise da semana <span>本周分析</span>'));
-    const li = (arr, f) => (arr.length ? '<ul>' + arr.map(f).join('') + '</ul>' : '<p style="margin:0">— Nenhum · 无</p>');
-    const nome = (r) => `${curto(r.dc)} · ${esc(r.indicador)}`;
+    an.append(h('div', 'rp-h2', T('Análise da semana', '本周分析')));
+    const li = (arr, f) => (arr.length ? '<ul>' + arr.map(f).join('') + '</ul>' : `<p style="margin:0">— ${T('Nenhum', '无')}</p>`);
+    const quem = (r) => `${curto(r.dc)} · ${esc(I.nome(r.indicador))}`;
     an.append(h('div', 'rp-ana', `
-      <div class="rp-box bx-v"><h4>🌟 Destaques — melhoraram <span class="zh">亮点 · 改善</span></h4>${li(A.mel.slice(0, 6), (r) => `<li><b>${nome(r)}</b>: ${esc(r.ev.txt)} (${esc(fmtV(r))})${okSt(r) ? ' ✅' : ''}<div class="zh">${ZH[r.indicador]} · 改善 ${esc(r.ev.txt.replace(/^[▲▼]\s*/, ''))}</div></li>`)}</div>
-      <div class="rp-box bx-r"><h4>📉 Pioraram <span class="zh">恶化</span></h4>${li(A.pio.slice(0, 6), (r) => `<li><b>${nome(r)}</b>: ${esc(r.ev.txt)} (${esc(fmtV(r))})${fora(r) ? ' ❌' : ''}<div class="zh">${ZH[r.indicador]} · 恶化 ${esc(r.ev.txt.replace(/^[▲▼]\s*/, ''))}</div></li>`)}</div>
-      <div class="rp-box bx-b"><h4>🔄 Viraram o jogo — voltaram para a meta <span class="zh">重回达标</span></h4>${li(A.viraram, (r) => `<li><b>${nome(r)}</b>: ${esc(fmtV(r))} — ${esc(minus(r.status))}<div class="zh">${ZH[r.indicador]} · 本周${ZH[r.status]}</div></li>`)}</div>
-      <div class="rp-box bx-a"><h4>🎯 Quanto falta para a meta <span class="zh">距离目标</span></h4>${li(L.filter(fora), (r) => { const g = gap(r); return `<li><b>${nome(r)}</b>: faltam ${g ? esc(g.txt) : '—'}${A.persistem.includes(r) ? ' · 2ª semana seguida fora ⚠️' : A.cairam.includes(r) ? ' · saiu da meta nesta semana' : ''}<div class="zh">${ZH[r.indicador]} · 距目标还差 ${g ? esc(g.zh) : '—'}${A.persistem.includes(r) ? ' · 连续两周未达标' : ''}</div></li>`; })}</div>`));
+      <div class="rp-box bx-v"><h4>🌟 ${T('Destaques — melhoraram', '亮点 — 改善')}</h4>${li(A.mel.slice(0, 6), (r) => `<li><b>${quem(r)}</b>: ${I.ev(r)} (${esc(I.valor(r))})${okSt(r) ? ' ✅' : ''}</li>`)}</div>
+      <div class="rp-box bx-r"><h4>📉 ${T('Pioraram', '恶化')}</h4>${li(A.pio.slice(0, 6), (r) => `<li><b>${quem(r)}</b>: ${I.ev(r)} (${esc(I.valor(r))})${fora(r) ? ' ❌' : ''}</li>`)}</div>
+      <div class="rp-box bx-b"><h4>🔄 ${T('Viraram o jogo — voltaram para a meta', '扭转局面 — 重回达标')}</h4>${li(A.viraram, (r) => `<li><b>${quem(r)}</b>: ${esc(I.valor(r))} — ${esc(I.st(r.status))}</li>`)}</div>
+      <div class="rp-box bx-a"><h4>🎯 ${T('Quanto falta para a meta', '距离目标')}</h4>${li(L.filter(fora), (r) => `<li><b>${quem(r)}</b>: ${T('faltam', '还差')} ${esc(I.falta(r))}${A.persistem.includes(r) ? T(' · 2ª semana seguida fora ⚠️', ' · 连续两周未达标 ⚠️') : A.cairam.includes(r) ? T(' · saiu da meta nesta semana', ' · 本周跌出目标') : ''}</li>`)}</div>`));
     out.push(an);
-    // um bloco por indicador
     for (const ind of R().ORDEM) {
       const rs = L.filter((r) => r.indicador === ind); if (!rs.length) continue;
       const c = R().IND[ind];
       const sec = h('div', 'rp-sec');
-      let t = `<h3>${EMOJI[ind]} ${esc(ind)}<small>${ZH[ind]}</small></h3><div class="rp-desc">${esc(DESC[ind][0])} · ${DESC[ind][1]}</div>
-        <table class="rp-t"><tr><th>DC</th><th>${c.pior ? 'Pior dia<br>最差日' : 'Posição de<br>统计日'}</th><th class="n">Resultado<br>结果</th><th class="n">Meta<br>目标</th><th class="n">Desafio<br>挑战</th><th>Status<br>状态</th><th>vs sem. ant.<br>环比</th></tr>`;
+      let t = `<h3>${EMOJI[ind]} ${esc(I.nome(ind))}</h3><div class="rp-desc">${esc(DESC[ind][I.zh ? 1 : 0])}</div>
+        <table class="rp-t"><tr><th>DC</th><th>${c.pior ? T('Pior dia', '最差日') : T('Posição de', '统计日')}</th><th class="n">${T('Resultado', '结果')}</th><th class="n">${T('Meta', '目标')}</th><th class="n">${T('Desafio', '挑战目标')}</th><th>${T('Status', '状态')}</th><th>${T('vs semana anterior', '较上周')}</th></tr>`;
       for (const r of rs) {
-        const pior = c.pior ? (r.pior_valor == null ? '—' : `${esc(c.pior(r.pior_valor))}<br>${esc(R().diaTxt(r.pior_dia))}`) : (r.pior_dia ? PT.dData(r.pior_dia) : '—');
+        const pr = c.pior ? (r.pior_valor == null ? '—' : `${esc(I.pior(r))}<br>${esc(I.dia(r.pior_dia))}`) : (r.pior_dia ? PT.dData(r.pior_dia) : '—');
         const sinal = c.melhor === 'maior' ? '≥ ' : '≤ ';
-        t += `<tr><td><b>${r.dc}</b></td><td>${pior}</td><td class="n"><b style="color:${fora(r) ? '#c62f2f' : '#18213a'}">${esc(fmtV(r))}</b></td><td class="n">${r.meta == null ? '—' : sinal + esc(fmtMeta(r, r.meta))}</td><td class="n">${r.desafio == null ? '—' : sinal + esc(fmtMeta(r, r.desafio))}</td><td>${pill(r.status)}</td><td>${evHtml(r)}</td></tr>`;
+        t += `<tr><td><b>${r.dc}</b></td><td>${pr}</td><td class="n"><b style="color:${fora(r) ? '#c62f2f' : '#18213a'}">${esc(I.valor(r))}</b></td><td class="n">${r.meta == null ? '—' : sinal + esc(fmtMeta(r, r.meta))}</td><td class="n">${r.desafio == null ? '—' : sinal + esc(fmtMeta(r, r.desafio))}</td><td><span class="rp-pill ${stCls(r.status)}">${stIco(r.status)} ${esc(I.st(r.status))}</span></td><td>${I.ev(r)}</td></tr>`;
       }
       t += '</table>';
       for (const r of rs.filter((x) => fora(x) && (x.explicacao || x.solucao))) {
-        t += `<div class="rp-plan"><b>📍 ${r.dc} — plano de ação · 行动计划</b><br>`;
-        if (r.explicacao) t += `💬 <b>Por que aconteceu:</b> ${esc(r.explicacao)}${zh.get(r.explicacao) ? `<br><span class="zh">💬 原因：${esc(zh.get(r.explicacao))}</span>` : ''}<br>`;
-        if (r.solucao) t += `🛠 <b>O que será feito:</b> ${esc(r.solucao)}${zh.get(r.solucao) ? `<br><span class="zh">🛠 措施：${esc(zh.get(r.solucao))}</span>` : ''}<br>`;
-        if (r.responsavel) t += `👤 <b>Responsável · 负责人:</b> ${esc(r.responsavel)}`;
+        t += `<div class="rp-plan"><b>📍 ${r.dc} — ${T('plano de ação', '行动计划')}</b><br>`;
+        if (r.explicacao) t += `💬 <b>${T('Por que aconteceu', '原因')}:</b> ${esc(livre(r.explicacao))}<br>`;
+        if (r.solucao) t += `🛠 <b>${T('O que será feito', '措施')}:</b> ${esc(livre(r.solucao))}<br>`;
+        if (r.responsavel) t += `👤 <b>${T('Responsável', '负责人')}:</b> ${esc(r.responsavel)}`;
         t += '</div>';
       }
-      for (const r of rs.filter((x) => fora(x) && !x.explicacao && !x.solucao)) t += `<div class="rp-plan">📍 <b>${r.dc}</b>: plano de ação ainda não informado · <span class="zh">行动计划待补充</span></div>`;
+      for (const r of rs.filter((x) => fora(x) && !x.explicacao && !x.solucao)) t += `<div class="rp-plan">📍 <b>${r.dc}</b>: ${T('plano de ação ainda não informado', '行动计划待补充')}</div>`;
       sec.innerHTML = t;
       out.push(sec);
     }
-    return {out, titulo: `${PT.dData(sem)} a ${PT.dData(fim)}`};
+    return {out, titulo: `${PT.dData(sem)} a ${PT.dData(fim)}`, tituloZh: `${PT.dData(sem)} – ${PT.dData(fim)}`};
   }
 
   function carregarJsPDF() {
@@ -243,11 +271,13 @@
     });
   }
 
-  async function gerarPDF(sem) {
+  // gera UM PDF no idioma pedido ('pt' ou 'zh'); trad = traduções já buscadas (opcional)
+  async function gerarPDF(sem, lg = 'pt', trad = null) {
     sem = sem || R().semana();
-    const L = R().linhas(sem);
-    const zh = await traduzir(L.filter(fora).flatMap((r) => [r.explicacao, r.solucao]));
-    const {out, titulo} = blocos(sem, L, zh);
+    const L = R().linhas(sem), I = idioma(lg), {T} = I;
+    if (I.zh && !trad) trad = await traduzir(L.filter(fora).flatMap((r) => [r.explicacao, r.solucao]));
+    const {out, titulo, tituloZh} = blocos(sem, L, I, trad || new Map());
+    const per = I.zh ? tituloZh : titulo;
     const gerado = new Date().toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
     const palco = h('div'); palco.style.cssText = 'position:fixed;left:-20000px;top:0;z-index:-1';
     palco.append(h('style', '', CSS));
@@ -255,20 +285,20 @@
     const paginas = [];
     const novaPagina = () => {
       const pg = h('div', 'rp-pg');
-      if (!paginas.length) pg.append(h('div', 'rp-top', `<h1>📊 Resumo Semanal de Indicadores</h1><div class="zh">每周指标总结 · 东北二区 Nordeste II · DC-PI2 · DC-CE1 · DC-PI3</div><div class="sem">🗓️ Semana operacional · 运营周：${titulo}</div>`));
-      else pg.append(h('div', 'rp-mini', `<span>📊 Resumo Semanal de Indicadores · 每周指标总结</span><span>🗓️ ${titulo}</span>`));
+      if (!paginas.length) pg.append(h('div', 'rp-top', T(
+        `<h1>📊 Resumo Semanal de Indicadores</h1><div class="zh">Nordeste II · DC-PI2 · DC-CE1 · DC-PI3</div><div class="sem">🗓️ Semana operacional: ${per}</div>`,
+        `<h1>📊 每周指标总结</h1><div class="zh">东北二区 · DC-PI2 · DC-CE1 · DC-PI3</div><div class="sem">🗓️ 运营周：${per}</div>`)));
+      else pg.append(h('div', 'rp-mini', `<span>📊 ${T('Resumo Semanal de Indicadores', '每周指标总结')}</span><span>🗓️ ${per}</span>`));
       const body = h('div', 'rp-body'); pg.append(body);
-      pg.append(h('div', 'rp-foot', `<span>Portal de Indicadores · iMile Nordeste II · gerado em ${gerado}</span><span class="rp-n"></span>`));
+      pg.append(h('div', 'rp-foot', `<span>${T(`Portal de Indicadores · iMile Nordeste II · gerado em ${gerado}`, `指标门户 · iMile 东北二区 · 生成于 ${gerado}`)}</span><span class="rp-n"></span>`));
       palco.append(pg); paginas.push(pg); return body;
     };
     let body = novaPagina();
-    const limite = () => H - 46 - 8;
     for (const b of out) {
       body.append(b);
-      const pg = body.parentElement;
-      if (body.offsetTop + body.scrollHeight > limite() && body.childElementCount > 1) { b.remove(); body = novaPagina(); body.append(b); }
+      if (body.offsetTop + body.scrollHeight > H - 54 && body.childElementCount > 1) { b.remove(); body = novaPagina(); body.append(b); }
     }
-    paginas.forEach((pg, i) => { pg.querySelector('.rp-n').textContent = `Página ${i + 1} de ${paginas.length} · 第 ${i + 1}/${paginas.length} 页`; });
+    paginas.forEach((pg, i) => { pg.querySelector('.rp-n').textContent = T(`Página ${i + 1} de ${paginas.length}`, `第 ${i + 1} / ${paginas.length} 页`); });
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const JsPDF = await carregarJsPDF();
@@ -278,40 +308,46 @@
         if (i) pdf.addPage();
         pdf.addImage(img, 'JPEG', 0, 0, 210, 297);
       }
-      pdf.setProperties({title: `Resumo Semanal de Indicadores ${titulo}`});
+      pdf.setProperties({title: T(`Resumo Semanal de Indicadores ${titulo}`, `每周指标总结 ${tituloZh}`)});
       const b64 = pdf.output('datauristring').split(',')[1];
-      const nome = `Resumo_Semanal_Indicadores_${sem.slice(8, 10)}-${sem.slice(5, 7)}_a_${R().soma(sem, 6).slice(8, 10)}-${R().soma(sem, 6).slice(5, 7)}.pdf`;
+      const dd = (d) => d.slice(8, 10) + '-' + d.slice(5, 7);
+      const nome = T(`Resumo_Semanal_Indicadores_${dd(sem)}_a_${dd(R().soma(sem, 6))}.pdf`, `Weekly_KPI_Summary_ZH_${dd(sem)}_${dd(R().soma(sem, 6))}.pdf`);
       return {nome, b64, paginas: paginas.length};
     } finally { palco.remove(); }
   }
 
-  // ganchos para o "📣 Postar no grupo" (postar.js)
+  // os dois PDFs (português e mandarim), com a tradução buscada uma vez só
+  async function gerarDois(sem) {
+    sem = sem || R().semana();
+    const trad = await traduzir(R().linhas(sem).filter(fora).flatMap((r) => [r.explicacao, r.solucao]));
+    return [await gerarPDF(sem, 'pt'), await gerarPDF(sem, 'zh', trad)];
+  }
+
+  // ganchos para o "📣 Postar no grupo" (postar.js): manda os dois PDFs
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.semanal = {
     titulo: () => { const s = R().semana(); return `Resumo Semanal de Indicadores · ${PT.dData(s)} a ${PT.dData(R().soma(s, 6))}`; },
     resumo: () => mensagem(R().semana()),
-    anexo: () => gerarPDF(R().semana()),
+    anexos: () => gerarDois(R().semana()),
   };
-  window.PORTAL_RELATORIO = {gerarPDF, mensagem};
+  window.PORTAL_RELATORIO = {gerarPDF, gerarDois, mensagem};
 
-  // botão "📄 Baixar PDF" no topo da aba
+  // botões "📄 PDF Português" e "📄 PDF 中文" no topo da aba
+  function baixar(f) { const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + f.b64; a.download = f.nome; HTMLAnchorElement.prototype.click.call(a); }
   function botao() {
     const cab = document.querySelector('#semanal .pt-sec-head');
     if (!cab || cab.querySelector('.rs-pdf-btn')) return;
-    const b = PT.el('button', 'rs-btn rs-pdf-btn', '📄 Baixar PDF'); b.type = 'button';
-    b.title = 'Relatório da semana em português e mandarim';
-    b.addEventListener('click', async () => {
-      if (!R() || !R().pronto()) return;
-      const t0 = b.textContent; b.disabled = true; b.textContent = '📄 Gerando…';
-      try {
-        const f = await gerarPDF(R().semana());
-        const a = document.createElement('a'); a.href = 'data:application/pdf;base64,' + f.b64; a.download = f.nome;
-        HTMLAnchorElement.prototype.click.call(a);
-        b.textContent = t0;
-      } catch (e) { console.error('PDF:', e); b.textContent = '⚠ Erro no PDF'; setTimeout(() => { b.textContent = t0; }, 3000); }
-      b.disabled = false;
+    [['pt', '📄 PDF Português'], ['zh', '📄 PDF 中文']].forEach(([lg, txt]) => {
+      const b = PT.el('button', 'rs-btn rs-pdf-btn', txt); b.type = 'button';
+      b.addEventListener('click', async () => {
+        if (!R() || !R().pronto()) return;
+        b.disabled = true; b.textContent = '📄 …';
+        try { baixar(await gerarPDF(R().semana(), lg)); b.textContent = txt; }
+        catch (e) { console.error('PDF:', e); b.textContent = '⚠ Erro no PDF'; setTimeout(() => { b.textContent = txt; }, 3000); }
+        b.disabled = false;
+      });
+      cab.append(b);
     });
-    cab.append(b);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', botao); else botao();
 })();
