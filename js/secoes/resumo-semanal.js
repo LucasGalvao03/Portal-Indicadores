@@ -19,6 +19,8 @@
   const lerFiltro = () => { try { const v = localStorage.getItem('rs_filtro_dc'); return DCS.includes(v) ? v : null; } catch (e) { return null; } };
   let filtroDc = lerFiltro(); // null = todos os DCs
   const dcsVisiveis = () => (filtroDc ? [filtroDc] : DCS);
+  let filtroInd = (() => { try { const v = localStorage.getItem('rs_filtro_ind'); return ORDEM.includes(v) ? v : null; } catch (e) { return null; } })();
+  const indsVisiveis = () => (filtroInd ? [filtroInd] : ORDEM);
 
   const el = (t, c, x) => PT.el(t, c, x);
   const D = (s) => new Date(s + 'T00:00:00Z');
@@ -181,12 +183,12 @@
     const semanas = listaSemanas();
     if (!semanas.length) { box.replaceChildren(el('p', 'pt-note', 'Sem dados de semanas ainda.')); return; }
     const sem = semanas.includes(semanaEscolhida) ? semanaEscolhida : (semanaAtual() || semanas[0]);
-    const chave = [sem, filtroDc, vivo().length, (banco || []).length, admin, erroBanco].join('|');
+    const chave = [sem, filtroDc, filtroInd, vivo().length, (banco || []).length, admin, erroBanco].join('|');
     if (chave === desenhado && box.childElementCount) return; // não redesenha por cima do que está sendo digitado
     desenhado = chave;
 
     const fim = soma(sem, 6);
-    const todas = ORDEM.flatMap((ind) => dcsVisiveis().map((dc) => linha(sem, ind, dc))).filter(Boolean);
+    const todas = indsVisiveis().flatMap((ind) => dcsVisiveis().map((dc) => linha(sem, ind, dc))).filter(Boolean);
     const ok = todas.filter((r) => r.status && r.status !== 'Fora da meta').length;
     const evs = todas.map((r) => evolucao(r, linha(soma(sem, -7), r.indicador, r.dc))).filter((e) => e && e.txt !== '= Igual');
     const melhorou = evs.filter((e) => e.melhorou).length, piorou = evs.length - melhorou;
@@ -211,6 +213,12 @@
     selSup.append(new Option('Todos', ''), ...DCS.map((dc) => new Option(`${SUPERVISOR[dc]} (${dc.replace('DC-', '')})`, dc)));
     selSup.value = filtroDc || ''; selSup.onchange = () => muda(selSup.value);
     labSup.append(selSup); barra.append(labSup);
+    const labInd = el('label', '', 'Indicador ');
+    const selInd = el('select', 'dash-select');
+    selInd.append(new Option('Todos', ''), ...ORDEM.map((i) => new Option(i, i)));
+    selInd.value = filtroInd || '';
+    selInd.onchange = () => { filtroInd = ORDEM.includes(selInd.value) ? selInd.value : null; try { localStorage.setItem('rs_filtro_ind', filtroInd || ''); } catch (e) { /* sem armazenamento */ } desenhado = ''; dash.render(); };
+    labInd.append(selInd); barra.append(labInd);
     const info = el('span', 'pt-note');
     if (fotos.length) { const f = fotos.map((r) => r.salvo_em).sort().pop(); info.textContent = `📌 Semana salva em ${quando(f)}${fotos[0].por && fotos[0].por !== 'importado do Excel' ? ' por ' + fotos[0].por : fotos[0].por ? ' (importada do Excel)' : ''}`; }
     else info.textContent = sem === semanaAtual() ? '🔄 Números ao vivo — ainda não salva' : 'Ainda não salva';
@@ -224,15 +232,15 @@
     }
 
     const resumo = el('p', 'rs-lede');
-    resumo.append(el('b', '', `${ok} de ${todas.length}`), document.createTextNode(' resultados dentro da meta ou com desafio atingido'));
-    if (evs.length) resumo.append(document.createTextNode(` · em relação à semana anterior, `), el('b', 'rs-melhor', `${melhorou} melhoraram`), document.createTextNode(' e '), el('b', 'rs-pior', `${piorou} pioraram`));
+    resumo.append(el('b', '', `${ok} de ${todas.length}`), document.createTextNode(todas.length === 1 ? ' resultado dentro da meta ou com desafio atingido' : ' resultados dentro da meta ou com desafio atingido'));
+    if (evs.length) resumo.append(document.createTextNode(` · em relação à semana anterior, `), el('b', 'rs-melhor', `${melhorou} ${melhorou === 1 ? 'melhorou' : 'melhoraram'}`), document.createTextNode(' e '), el('b', 'rs-pior', `${piorou} ${piorou === 1 ? 'piorou' : 'pioraram'}`));
     resumo.append(document.createTextNode(` · semana operacional de ${PT.dData(sem)} a ${PT.dData(fim)}`));
     if (filtroDc) resumo.append(document.createTextNode(' · '), el('b', '', `${filtroDc} (supervisor: ${SUPERVISOR[filtroDc]})`));
     resumo.append(document.createTextNode('.'));
 
     const filhos = [barra, resumo];
     if (erroBanco) filhos.push(el('p', 'pt-note rs-erro', 'Não consegui ler os planos de ação guardados: ' + erroBanco));
-    ORDEM.forEach((ind) => { const c = cardIndicador(sem, ind); if (c) filhos.push(c); });
+    indsVisiveis().forEach((ind) => { const c = cardIndicador(sem, ind); if (c) filhos.push(c); });
     box.replaceChildren(...filhos);
   });
 
