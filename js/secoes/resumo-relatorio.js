@@ -327,7 +327,10 @@
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.semanal = {
     titulo: () => { const s = R().semana(); return `Resumo Semanal de Indicadores · ${PT.dData(s)} a ${PT.dData(R().soma(s, 6))}`; },
-    resumo: () => [], // texto completo vai nos PDFs em anexo; no grupo manda só a imagem
+    resumo: () => { // no grupo: só @Tudo + título + semana; o relatório completo vai nos PDFs em anexo
+      const s = R().semana(), f = R().soma(s, 6);
+      return ['<at id=all></at>', '📊 **Resumo Semanal de Indicadores - DC-PI2, DC-CE1 e DC-PI3**', `🗓️ Semana operacional: ${PT.dData(s)} a ${PT.dData(f)}`];
+    },
     anexos: () => gerarDois(R().semana()),
   };
   window.PORTAL_RELATORIO = {gerarPDF, gerarDois, mensagem};
