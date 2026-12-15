@@ -84,6 +84,7 @@
     const linhas = [];
     for (const ind of ORDEM) for (const dc of DCS) {
       const r = linha(sem, ind, dc); if (!r) continue;
+      if (!foto && r.status !== 'Fora da meta') continue; // só quem tem campo de comentário
       const o = {semana: sem, indicador: ind, dc, explicacao: r.explicacao, solucao: r.solucao, responsavel: r.responsavel};
       if (foto) Object.assign(o, {resultado: r.resultado, pior_valor: r.pior_valor, pior_dia: r.pior_dia, meta: r.meta, desafio: r.desafio, status: r.status});
       linhas.push(o);
@@ -152,6 +153,8 @@
       body.append(tr);
 
       // linha do plano de ação: semana anterior × semana atual
+      // comentário só para quem está fora da meta (na meta ou no desafio não precisa)
+      if (r.status !== 'Fora da meta') continue;
       const temTexto = r.explicacao || r.solucao || r.responsavel;
       const antTexto = ant && (ant.explicacao || ant.solucao);
       if (!admin && !temTexto && !antTexto) continue;
