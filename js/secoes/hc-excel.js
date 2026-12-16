@@ -18,7 +18,9 @@
   const metaDe = (dc) => {
     const r = ((window.DADOS_NOVEMBRO || {}).tables || {}).resumo || [];
     const x = r.find((y) => y.indicador === 'Eficiência HC' && y.dc === dc);
-    return x && x.meta ? [x.meta, x.desafio] : META[dc];
+    if (x && x.meta) return [x.meta, x.desafio];
+    const g = window.metaDe ? window.metaDe('hc', dc) : null; // painel dev (pac/pessoa, sem conversão)
+    return (g && g[0] != null) ? [Number(g[0]), Number(g[1])] : META[dc];
   };
 
   // soma de um período: volume, pessoas, dias com operação e produtividade

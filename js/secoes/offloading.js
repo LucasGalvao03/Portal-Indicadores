@@ -113,7 +113,7 @@
     return f;
   };
   // destaque "bateu a meta" de consolidação (80% = meta · 90% = desafio) — helper genérico
-  const marcaMeta = (alvo, taxa, cabecalho) => PT.marcaMeta(alvo, {valor: taxa, meta: 0.8, desafio: 0.9, cabecalho});
+  const marcaMeta = (alvo, taxa, cabecalho, dc) => { const g = window.metaDe ? window.metaDe('consolidacao', dc || 'DC-PI2') : [80, 90]; return PT.marcaMeta(alvo, {valor: taxa, meta: (g[0] != null ? g[0] : 80) / 100, desafio: (g[1] != null ? g[1] : 90) / 100, cabecalho}); }; // metas do painel dev (consolidação em %)
 
   // ----- gráfico dos últimos 7 dias: recebido e consolidado (eixo esquerdo) + % (eixo direito) -----
   function grafico(box, dias) {

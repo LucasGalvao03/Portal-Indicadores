@@ -13,7 +13,7 @@
   dash.draw('erro-linha', (box) => {
     const d = pronto(box); if (!d) return;
     PT.line(box, {series: serie(d, 'taxa_erro', (r) => `${PT.fmt(r.erros, 'int')} erros de ${PT.fmt(r.recebidos_erro, 'int')}`), yFmt: (v) => PT.fmt(v, 'pct2'),
-      refs: [{y: 0.001, label: 'Meta 0,1%'}, {y: 0.0004, label: 'Desafio 0,04%'}], clip: CLIP_ERRO, aria: 'Taxa de erro de triagem diária por DC'});
+      refs: (() => { const em = window.metaDe ? window.metaDe('erro', 'DC-PI2') : [0.1, 0.04]; const pc = (v) => String(v).replace('.', ',') + '%'; return [{y: em[0] / 100, label: 'Meta ' + pc(em[0])}, {y: em[1] / 100, label: 'Desafio ' + pc(em[1])}]; })(), clip: CLIP_ERRO, aria: 'Taxa de erro de triagem diária por DC'});
   });
   dash.draw('erro-nota', (p) => {
     const g = dash.data('diario');
@@ -42,17 +42,18 @@
   });
 
   const META_HC = {'DC-PI2': [800, 850], 'DC-CE1': [850, 900], 'DC-PI3': [850, 900]};
+  const hcm = (dc) => { const g = window.metaDe ? window.metaDe('hc', dc) : null; return (g && g[0] != null) ? g : META_HC[dc]; }; // metas do painel dev (pac/pessoa)
   dash.draw('hc-linha', (box) => {
     const d = pronto(box); if (!d) return;
     const rows = d.filter((r) => Number(r.volume_hc) > 0 && Number(r.pessoas) > 0);
     PT.line(box, {series: serie(rows, 'produtividade', (r) => `${PT.fmt(r.volume_hc, 'int')} pacotes · ${PT.fmt(r.pessoas, 'int')} pessoas`), yFmt: (v) => PT.fmt(v, 'int'),
-      refs: [{y: 800, label: 'Meta PI2 800'}, {y: 850, label: 'Meta CE1/PI3 850'}], aria: 'Pacotes por pessoa por dia e DC'});
+      refs: (() => { const a = hcm('DC-PI2'), b = hcm('DC-CE1'); return [{y: a[0], label: 'Meta PI2 ' + a[0]}, {y: b[0], label: 'Meta CE1/PI3 ' + b[0]}]; })(), aria: 'Pacotes por pessoa por dia e DC'});
   });
   dash.draw('hc-linhas', (tb) => {
     const t = tot(); if (!t) { tb.replaceChildren(); return; }
     PT.rows(tb, t, [{node: dcCell}, {f: 'volume_hc', fmt: 'int', cls: 'num'}, {f: 'dias_hc', fmt: 'int', cls: 'num'}, {f: 'pessoas', fmt: 'int', cls: 'num'},
-      {node: (r) => pctCell('produtividade', 'int', META_HC[r.dc][0], true)(r), cls: 'num'},
-      {txt: (r) => `${META_HC[r.dc][0]} · desafio ${META_HC[r.dc][1]}`, cls: 'muted'}], (r) => r.dc);
+      {node: (r) => pctCell('produtividade', 'int', hcm(r.dc)[0], true)(r), cls: 'num'},
+      {txt: (r) => `${hcm(r.dc)[0]} · desafio ${hcm(r.dc)[1]}`, cls: 'muted'}], (r) => r.dc);
   });
 
   dash.draw('pont-barras', (box) => {

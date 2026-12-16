@@ -10,7 +10,8 @@
   const min = (t) => (t ? Date.parse(t.replace(' ', 'T') + (t.length === 16 ? ':00' : '') + 'Z') / 60000 : null); // 'aaaa-mm-dd hh:mm[:ss]' → minutos
   const hm = (m) => { if (m == null) return '—'; const t = Math.floor(Math.abs(m)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }; // h:mm (minutos inteiros, como no Excel)
   const hora = (t) => (t ? t.slice(11, 16) : '—');
-  const META_PRAZO = 0.93; // até 7% de rotas atrasadas
+  // meta do painel dev vem como "% de rotas atrasadas" (meta 7 = 7%); aqui converte para "saiu no prazo"
+  const prazoDe = () => { const g = window.metaDe ? window.metaDe('pontualidade', 'DC-PI2') : [7, 0]; const noPrazo = (v) => 1 - (v != null ? v : 0) / 100; return {meta: noPrazo(g[0] != null ? g[0] : 7), desafio: noPrazo(g[1] != null ? g[1] : 0)}; };
   let diaEscolhido = null, periodo = 'dia', visao = 'dc', dcRotas = 'DC-PI2', ordem = 'inicio', metaMin = 60, tolerancia = 0;
   const perSt = PERIODO.estado();
 
@@ -60,13 +61,13 @@
     k3.append(
       kpi('Duração exped.', hm(a.ativos ?? 0), varia(a.ativos ?? 0, b.ativos, true, hm), 'grande'),
       kpi('Média por rota', hm(a.media ?? 0), varia(a.media ?? 0, b.media, true, hm), 'grande'),
-      kpi('Saiu no prazo', taxa == null ? '—' : PT.fmt(taxa, 'pct0'), el('div', 'pd-var', a.comSaida ? `${a.noPrazo} / ${a.comSaida} rotas` : 'sem dados'), 'grande ' + (taxa == null ? '' : taxa >= META_PRAZO ? 'pt-good' : 'pt-bad')),
+      kpi('Saiu no prazo', taxa == null ? '—' : PT.fmt(taxa, 'pct0'), el('div', 'pd-var', a.comSaida ? `${a.noPrazo} / ${a.comSaida} rotas` : 'sem dados'), 'grande ' + (taxa == null ? '' : taxa >= prazoDe().meta ? 'pt-good' : 'pt-bad')),
     );
     const k4b = el('div', 'pd-k4 pd-rod');
     [['1º bipe', a.n ? hora(a.ini) : '—'], ['Último bipe', a.n ? hora(a.fim) : '—'], ['Parado', PT.fmt(a.parado || 0, 'pct0')], ['Maior rota', a.n ? hm(a.maior) : '—']]
       .forEach(([t, v]) => { const k = el('div', 'pd-kpi'); k.append(el('div', 'pd-kpi-h', t), el('div', 'pd-kpi-m', v)); k4b.append(k); });
     p.append(k4, k3, k4b);
-    PT.marcaMeta(p, {valor: taxa, meta: META_PRAZO, desafio: 0.98, cabecalho: hdr}); // saiu no prazo: 93% meta · 98% desafio
+    PT.marcaMeta(p, {valor: taxa, meta: prazoDe().meta, desafio: prazoDe().desafio, cabecalho: hdr}); // saiu no prazo: 93% meta · 98% desafio
     return p;
   }
 
@@ -93,7 +94,7 @@
     const taxa = a.comSaida ? a.noPrazo / a.comSaida : null;
     kp.append(
       card('Rotas', PT.fmt(a.n, 'int'), `${PT.fmt(a.pac, 'int')} pacotes`),
-      card('Saiu no prazo', taxa == null ? '—' : PT.fmt(taxa, 'pct0'), `${a.noPrazo} / ${a.comSaida}`, taxa == null ? '' : taxa >= META_PRAZO ? 'pt-good' : 'pt-bad'),
+      card('Saiu no prazo', taxa == null ? '—' : PT.fmt(taxa, 'pct0'), `${a.noPrazo} / ${a.comSaida}`, taxa == null ? '' : taxa >= prazoDe().meta ? 'pt-good' : 'pt-bad'),
       card('Atraso médio na saída', atrasadas.length ? `+${PT.fmt(d3.mean(atrasadas, (l) => l.atraso), 'int')} min` : '0 min', `${atrasadas.length} atrasadas`),
       card('Pendências', PT.fmt(aguard + semId, 'int'), `⏳ ${aguard} aguard.  ·  ⚠ ${semId} sem ID`, aguard + semId ? 'pd-laranja' : ''),
       card('Pacotes do DC', PT.fmt(a.pac, 'int'), 'pacotes'),
