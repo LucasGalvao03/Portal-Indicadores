@@ -91,6 +91,50 @@
     return wrap;
   }
 
+  // ---- metas e desafios por indicador/DC ----
+  const METAS_URL = 'https://iemdlzzzynzmmbnczjwk.supabase.co/functions/v1/metas';
+  const METAS_IND = [['hc', 'Produtividade HC (pac/pessoa)'], ['noscan', 'No Scan (%)'], ['erro', 'Erro de Triagem (%)'], ['notracking', 'No Tracking 4+ dias (qtd)'], ['consolidacao', 'Consolidação (%)'], ['pontualidade', 'Pontualidade — % atrasadas']];
+  let METAS = [];
+  async function carregarMetas() { try { METAS = ((await (await fetch(METAS_URL, {cache: 'no-store'})).json()).linhas) || []; } catch (e) { METAS = []; } }
+  function secaoMetas() {
+    const sec = el('div', 'adm-sec'); sec.append(el('h3', 'adm-h', '🎯 Metas e Desafios'));
+    sec.append(el('div', 'adm-vazio', 'Defina a meta e o desafio de cada indicador, por DC. Use % como número (ex.: No Scan meta 1,00 = 1%).'));
+    const mapa = {}; METAS.forEach((m) => (mapa[m.indicador + '|' + m.dc] = m));
+    const inputs = {};
+    const tab = el('table', 'adm-tab');
+    const th = el('tr'); ['Indicador', 'DC', 'Meta', 'Desafio'].forEach((t) => th.append(el('th', '', t))); tab.append(th);
+    const inp = (val) => { const i = el('input'); i.type = 'number'; i.step = 'any'; i.value = val == null ? '' : val; i.style.cssText = 'width:76px; padding:3px 6px; border-radius:6px; border:1px solid #2b3b52; background:#0e1726; color:#e6eefc;'; return i; };
+    METAS_IND.forEach(([ind, nome]) => {
+      DCORD.forEach((dc, i) => {
+        const m = mapa[ind + '|' + dc] || {};
+        const iM = inp(m.meta), iD = inp(m.desafio);
+        inputs[ind + '|' + dc] = [iM, iD];
+        const tr = el('tr');
+        const tdN = el('td', '', i === 0 ? nome : ''); if (i === 0) tdN.style.fontWeight = '600';
+        const tdM = el('td'); tdM.append(iM); const tdD = el('td'); tdD.append(iD);
+        tr.append(tdN, el('td', 'adm-c', dc.replace('DC-', '')), tdM, tdD);
+        tab.append(tr);
+      });
+    });
+    sec.append(tab);
+    const barra = el('div'); barra.style.cssText = 'display:flex; align-items:center; gap:10px; margin-top:8px;';
+    const bSalvar = el('button', 'adm-rec', '💾 Salvar metas'); bSalvar.type = 'button';
+    const aviso = el('span'); aviso.style.cssText = 'font-size:13px; opacity:.9;';
+    bSalvar.addEventListener('click', async () => {
+      const linhas = []; Object.entries(inputs).forEach(([k, par]) => { const [indicador, dc] = k.split('|'); linhas.push({indicador, dc, meta: par[0].value === '' ? null : Number(par[0].value), desafio: par[1].value === '' ? null : Number(par[1].value)}); });
+      bSalvar.disabled = true; aviso.textContent = 'Salvando…';
+      try {
+        const s = await window.PORTAL_LOGIN;
+        const r = await fetch(METAS_URL, {method: 'POST', headers: {'x-sessao': s.token, 'Content-Type': 'application/json'}, body: JSON.stringify({linhas})});
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
+        aviso.textContent = '✅ Salvo (' + (j.gravadas || 0) + '). Atualize as páginas (Ctrl+Shift+R) pra ver.';
+        await carregarMetas();
+      } catch (e) { aviso.textContent = '⚠ ' + e.message; } finally { bSalvar.disabled = false; }
+    });
+    barra.append(bSalvar, aviso); sec.append(barra); return sec;
+  }
+
   function secaoAcesso() {
     const sec = el('div', 'adm-sec');
     sec.append(el('h3', 'adm-h', '🔒 Acesso admin'));
@@ -109,6 +153,7 @@
 
     body.append(secaoAcesso()); // confirma quem é o admin
     body.append(secaoRobo(D)); // monitor do robô no topo
+    body.append(secaoMetas()); // metas e desafios por indicador/DC
 
     // cards de resumo
     const cards = el('div', 'adm-cards');
@@ -161,9 +206,9 @@
   painel.append(cab, el('div', 'adm-body'));
   document.body.append(painel);
 
-  const abrir = () => { painel.style.display = 'flex'; render(); };
+  const abrir = async () => { painel.style.display = 'flex'; render(); await carregarMetas(); render(); };
   btn.addEventListener('click', abrir);
   fechar.addEventListener('click', () => { painel.style.display = 'none'; });
-  rec.addEventListener('click', async () => { rec.disabled = true; rec.textContent = '↻ …'; try { D = await window.portalApi('admin', {metodo: 'GET'}); render(); } catch (e) { /* nada */ } finally { rec.disabled = false; rec.textContent = '↻ Atualizar'; } });
+  rec.addEventListener('click', async () => { rec.disabled = true; rec.textContent = '↻ …'; try { D = await window.portalApi('admin', {metodo: 'GET'}); await carregarMetas(); render(); } catch (e) { /* nada */ } finally { rec.disabled = false; rec.textContent = '↻ Atualizar'; } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && painel.style.display !== 'none') painel.style.display = 'none'; });
 })();
