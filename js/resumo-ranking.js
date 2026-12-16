@@ -100,6 +100,15 @@ window.PORTAL_RECALCULA = (st, SNAP) => {
     const r = snapResumo.find((x) => x.atual === 1 && x.indicador === ind && x.dc === dc) || snapResumo.find((x) => x.indicador === ind && x.dc === dc);
     return r ? {meta: r.meta, desafio: r.desafio} : {meta: null, desafio: null};
   };
+  // meta/desafio efetivos: o painel dev (window.metaDe) tem prioridade sobre o snapshot do Excel.
+  // o editor guarda em unidades "humanas" (%, pac/pessoa, qtd); aqui converte p/ a unidade interna (fração/contagem).
+  const FATOR_ED = {'OffLoading': 0.01, 'No Scan': 0.01, 'No Tracking': 1, 'Erro de Triagem': 0.01, 'Eficiência HC': 1, 'Pontualidade de Transporte': 0.01};
+  const CHAVE_ED = {'OffLoading': 'consolidacao', 'No Scan': 'noscan', 'No Tracking': 'notracking', 'Erro de Triagem': 'erro', 'Eficiência HC': 'hc', 'Pontualidade de Transporte': 'pontualidade'};
+  const metaEfetiva = (ind, dc, snap) => {
+    const ed = window.metaDe ? window.metaDe(CHAVE_ED[ind], dc) : null;
+    if (ed && ed[0] != null) { const f = FATOR_ED[ind]; return {meta: Number(ed[0]) * f, desafio: ed[1] == null ? null : Number(ed[1]) * f}; }
+    return snap || {meta: null, desafio: null};
+  };
   const textos = new Map(snapResumo.map((r) => [r.chave, r]));
 
   // ---------- resumo semanal: recalcula as semanas cobertas pelos dados do mês ----------
@@ -123,7 +132,7 @@ window.PORTAL_RECALCULA = (st, SNAP) => {
         } else res = calcula(ind, dc, ini, fim);
         // sem dado ao vivo nessa semana: fica o valor do Excel, se houver
         if (res.v == null && anterior.has(chave)) { const a = anterior.get(chave); res = {v: a.resultado, pior: a.pior_valor, dia: a.pior_dia}; }
-        const {meta, desafio} = metaDe(ind, dc);
+        const {meta, desafio} = metaEfetiva(ind, dc, metaDe(ind, dc));
         const semAnt = soma(sem, -7);
         const ant = novos.find((x) => x.semana === semAnt && x.indicador === ind && x.dc === dc) || anterior.get(`${semAnt}|${ind}|${dc}`);
         const t = textos.get(chave) || {};
@@ -163,11 +172,12 @@ window.PORTAL_RECALCULA = (st, SNAP) => {
         const cfg = snapRank.find((r) => r.periodo === cfgKey && r.dc === dc && r.indicador === nome) || snapRank.find((r) => r.dc === dc && r.indicador === nome);
         if (!cfg) continue;
         const v = valor(ind, dc);
-        const stt = status(v, cfg.meta, cfg.desafio, melhor);
+        const me = metaEfetiva(ind, dc, {meta: cfg.meta, desafio: cfg.desafio});
+        const stt = status(v, me.meta, me.desafio, melhor);
         const p = stt === 'Desafio atingido' ? Math.round(cfg.peso * 100) + 5 : stt === 'Dentro da meta' ? Math.round(cfg.peso * 100) : 0;
         if (stt === 'Desafio atingido') des++; else if (stt === 'Dentro da meta') met++; else if (stt === 'Fora da meta') fal++; // sem dados: não conta
         pts += p;
-        ranking.push({periodo, atual, dc, indicador: nome, atingido: v, peso: cfg.peso, meta: cfg.meta, desafio: cfg.desafio, melhor, pontos: p, chave: `${periodo}|${dc}|${nome}`});
+        ranking.push({periodo, atual, dc, indicador: nome, atingido: v, peso: cfg.peso, meta: me.meta, desafio: me.desafio, melhor, pontos: p, chave: `${periodo}|${dc}|${nome}`});
       }
       linhas.push({periodo, atual, periodo_txt: txt, rotulo, dc, total: pts, possiveis: 130, pct: pts / 130, desafios: des, metas: met, falhas: fal, chave: `${periodo}|${dc}`});
     }

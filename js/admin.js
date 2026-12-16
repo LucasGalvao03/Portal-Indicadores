@@ -128,7 +128,10 @@
         const r = await fetch(METAS_URL, {method: 'POST', headers: {'x-sessao': s.token, 'Content-Type': 'application/json'}, body: JSON.stringify({linhas})});
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
-        aviso.textContent = '✅ Salvo (' + (j.gravadas || 0) + '). Atualize as páginas (Ctrl+Shift+R) pra ver.';
+        // aplica na hora: atualiza o cache de metas e recalcula a Visão Geral e o Ranking sem recarregar
+        if (window.__METAS) { linhas.forEach((l) => { if (l.meta != null) { if (!window.__METAS[l.indicador]) window.__METAS[l.indicador] = {}; window.__METAS[l.indicador][l.dc] = [Number(l.meta), l.desafio == null ? null : Number(l.desafio)]; } }); }
+        if (window.PORTAL_REFRESH) { try { window.PORTAL_REFRESH(); } catch (e) { /* nada */ } }
+        aviso.textContent = '✅ Salvo (' + (j.gravadas || 0) + '). Visão Geral e Ranking já atualizados aqui. Nas outras abas abertas, Ctrl+Shift+R.';
         await carregarMetas();
       } catch (e) { aviso.textContent = '⚠ ' + e.message; } finally { bSalvar.disabled = false; }
     });

@@ -16,11 +16,12 @@
 
   // pega metas do Excel, se tiver, senão usa as do texto da aba
   const metaDe = (dc) => {
+    const g = window.metaDe ? window.metaDe('hc', dc) : null; // painel dev (pac/pessoa) tem prioridade
+    if (g && g[0] != null) return [Number(g[0]), Number(g[1])];
     const r = ((window.DADOS_NOVEMBRO || {}).tables || {}).resumo || [];
     const x = r.find((y) => y.indicador === 'Eficiência HC' && y.dc === dc);
     if (x && x.meta) return [x.meta, x.desafio];
-    const g = window.metaDe ? window.metaDe('hc', dc) : null; // painel dev (pac/pessoa, sem conversão)
-    return (g && g[0] != null) ? [Number(g[0]), Number(g[1])] : META[dc];
+    return META[dc];
   };
 
   // soma de um período: volume, pessoas, dias com operação e produtividade

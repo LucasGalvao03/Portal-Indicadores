@@ -263,6 +263,8 @@
 
   // --- Resumo semanal e Ranking recalculados com os dados acima ---
   try { window.PORTAL_RECALCULA(st, SNAP); } catch (e) { console.error('Falha ao recalcular resumo/ranking', e); }
+  // permite recalcular resumo/ranking de novo quando as metas mudam (painel dev / carga da função 'metas')
+  window.PORTAL_REFRESH = () => { try { window.PORTAL_RECALCULA(st, SNAP); } catch (e) { console.error('Falha ao recalcular resumo/ranking', e); } dash.render(); };
   dash.render();
   // se a pessoa já entrou direto numa aba pesada, carrega a lista dela agora
   ['noscan', 'erro', 'lost'].forEach((id) => { const s = document.getElementById(id); if (s && !s.hidden && window.PORTAL_LAZY[id]) { const f = window.PORTAL_LAZY[id]; delete window.PORTAL_LAZY[id]; try { f(); } catch (e) {} } });

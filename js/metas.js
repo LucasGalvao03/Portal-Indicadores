@@ -20,7 +20,9 @@
       const m = JSON.parse(JSON.stringify(DEF));
       linhas.forEach((l) => { if (l && l.indicador && l.dc) { if (!m[l.indicador]) m[l.indicador] = {}; m[l.indicador][l.dc] = [Number(l.meta), Number(l.desafio)]; } });
       window.__METAS = m;
-      if (window.dash && window.dash.render) { try { window.dash.render(); } catch (e) { /* nada */ } }
+      // recalcula resumo/ranking com as metas carregadas; se o portal ainda não montou, só redesenha
+      if (window.PORTAL_REFRESH) { try { window.PORTAL_REFRESH(); } catch (e) { /* nada */ } }
+      else if (window.dash && window.dash.render) { try { window.dash.render(); } catch (e) { /* nada */ } }
     } catch (e) { /* mantém os padrões */ }
   })();
 })();
