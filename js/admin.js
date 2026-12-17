@@ -23,6 +23,9 @@
   const msQ = (s) => { if (!s) return 0; const d = new Date(s); return isNaN(d) ? 0 : d.getTime(); };
   const ha = (ms) => { if (!ms) return '—'; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + 'h' + p2(m % 60); };
   const erroReal = (e) => !!e && !/^(processando|ok)\|/.test(String(e));
+  // versão do build a partir do ?v= do script principal (AAAAMMDDHHMM)
+  const BUILD = (() => { const s = document.querySelector('script[src*="inicio.js"]'); const m = s && s.src.match(/v=(\d+)/); const v = m ? m[1] : ''; return v.length >= 12 ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)} ${v.slice(8, 10)}:${v.slice(10, 12)}` : (v || '—'); })();
+  const brData = (iso) => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—';
 
   function secaoRobo(D) {
     const sec = el('div', 'adm-sec');
@@ -150,11 +153,55 @@
     sec.append(box); return sec;
   }
 
+  function secaoSistema() {
+    const sec = el('div', 'adm-sec');
+    sec.append(el('h3', 'adm-h', '🖥️ Sistema'));
+    const grid = el('div', 'adm-sys-grid');
+
+    // ---- ambiente ----
+    const amb = el('div', 'adm-sys-col');
+    amb.append(el('div', 'adm-sys-cap', 'Ambiente'));
+    const dd = (window.dash && window.dash.data) ? window.dash.data('diario') : null;
+    const diario = (dd && dd.data) || [];
+    const datas = diario.map((r) => r.data).filter(Boolean).sort();
+    const ultima = datas.length ? datas[datas.length - 1] : null;
+    const rr = (window.dash && window.dash.data) ? window.dash.data('resumo') : null;
+    const semAtual = rr && rr.data ? (rr.data.find((x) => x.atual === 1) || {}).semana : null;
+    const kv = (k, v, mono) => { const row = el('div', 'adm-kv'); row.append(el('span', 'adm-kv-k', k), el('b', mono ? 'adm-mono' : '', v)); return row; };
+    amb.append(
+      kv('App', 'Portal de Indicadores', false),
+      kv('Build', BUILD, true),
+      kv('Hospedagem', 'GitHub Pages', false),
+      kv('Backend', 'Supabase · iemdlzzzynzmmbnczjwk', true),
+      kv('Funções', 'portal · metas · aovivo', true),
+      kv('DCs monitorados', 'DC-PI2 · DC-CE1 · DC-PI3', false),
+      kv('Última data na base', brData(ultima), false),
+      kv('Semana operacional', brData(semAtual), false),
+      kv('Registros diários', diario.length.toLocaleString('pt-BR'), false),
+    );
+
+    // ---- fontes de dados (ao vivo x snapshot de novembro) ----
+    const O = window.PORTAL_ORIGEM || {};
+    const fon = el('div', 'adm-sys-col');
+    fon.append(el('div', 'adm-sys-cap', 'Fontes de dados'));
+    const wrap = el('div', 'adm-fontes');
+    const linha = (nome, viva, rotuloVivo) => { const f = el('div', 'adm-fonte ' + (viva ? 'ok' : 'snap')); f.append(el('span', 'adm-fonte-d', ''), el('span', 'adm-fonte-n', nome), el('span', 'adm-fonte-s', viva ? (rotuloVivo || 'ao vivo') : 'snapshot')); return f; };
+    [['OffLoading (recebido)', 'off_rec'], ['OffLoading (consolidado)', 'off_con'], ['Eficiência HC', 'hc'], ['No Tracking', 'notracking'], ['Erro de Triagem', 'erro'], ['No Scan', 'noscan'], ['Pontualidade', 'pontualidade'], ['Controle de Sacas', 'sacas'], ['Lost', 'lost']]
+      .forEach(([nome, key]) => wrap.append(linha(nome, O[key] === 'sheets')));
+    wrap.append(linha('Visão geral / Ranking', O.resumo === 'calculado', 'calculado'));
+    fon.append(wrap);
+
+    grid.append(amb, fon);
+    sec.append(grid);
+    return sec;
+  }
+
   function render() {
     const A = agrega(D);
     const body = painel.querySelector('.adm-body'); body.replaceChildren();
 
     body.append(secaoAcesso()); // confirma quem é o admin
+    body.append(secaoSistema()); // ambiente, build e fontes de dados
     body.append(secaoRobo(D)); // monitor do robô no topo
     body.append(secaoMetas()); // metas e desafios por indicador/DC
 
@@ -201,11 +248,14 @@
   (document.querySelector('.pt-side-foot') || raiz).append(btn);
 
   const painel = el('div', 'adm-over'); painel.style.display = 'none';
-  const cab = el('div', 'adm-cab'); cab.append(el('h2', '', '🔧 Painel do Desenvolvedor'));
+  const cab = el('div', 'adm-cab');
+  const tcol = el('div', 'adm-tcol');
+  const tit = el('div', 'adm-tit'); tit.append(el('span', 'adm-live', ''), el('h2', '', '🔧 Painel do Desenvolvedor'), el('span', 'adm-env', 'produção'));
+  tcol.append(tit, el('div', 'adm-cab-sub adm-mono', `nordeste-ii · supabase:iemdlzzz… · build ${BUILD}`));
   const acoes = el('div', 'adm-acoes');
   const rec = el('button', 'adm-rec', '↻ Atualizar'); rec.type = 'button';
   const fechar = el('button', 'adm-x', '✕'); fechar.type = 'button';
-  acoes.append(rec, fechar); cab.append(acoes);
+  acoes.append(rec, fechar); cab.append(tcol, acoes);
   painel.append(cab, el('div', 'adm-body'));
   document.body.append(painel);
 
