@@ -963,7 +963,9 @@ body.menu-escondido .menu-toggle { display: block; }
 
 /* --- painel dev: visual de console --- */
 .adm-mono { font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace; }
-.adm-cab { position: relative; }
+/* tema escuro de console, independente do tema do site, com grade sutil */
+.adm-over { --color-bg: #0a1018; --color-panel: #0f1826; --color-border-line: #1e2b40; --color-fg: #e8eefb; --color-fg-muted: #8697b0; background-color: #0a1018; background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 22px 22px; }
+.adm-cab { position: relative; background: rgba(15,24,38,.92); backdrop-filter: blur(4px); }
 .adm-cab::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--imile-azul), var(--imile-ouro)); }
 .adm-tcol { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .adm-tit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -987,8 +989,15 @@ body.menu-escondido .menu-toggle { display: block; }
 .adm-fonte.snap .adm-fonte-d { background: var(--imile-ouro); }
 .adm-fonte-n { flex: 1; }
 .adm-fonte-s { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
-.adm-fonte.ok .adm-fonte-s { color: #16a34a; }
+.adm-fonte.ok .adm-fonte-s { color: #22c55e; }
 .adm-fonte.snap .adm-fonte-s { color: var(--imile-ouro); }
+.adm-fonte.off .adm-fonte-d { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,.6); }
+.adm-fonte.off .adm-fonte-s { color: #f87171; }
+.adm-fonte.chk .adm-fonte-d { background: var(--color-fg-muted); animation: admpulse 1.4s infinite; }
+.adm-fonte.chk .adm-fonte-s { color: var(--color-fg-muted); }
+.adm-fonte-ep { font-size: 11px; color: var(--color-fg-muted); margin-left: auto; margin-right: 12px; opacity: .8; }
+.adm-saude .adm-fonte-n { flex: none; font-weight: 600; }
+.adm-saude .adm-fonte-s { min-width: 96px; text-align: right; }
 .adm-card { position: relative; overflow: hidden; }
 .adm-card::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--imile-azul), var(--imile-marinho)); opacity: .75; }
 

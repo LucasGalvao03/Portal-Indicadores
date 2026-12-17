@@ -165,6 +165,7 @@
     const diario = (dd && dd.data) || [];
     const datas = diario.map((r) => r.data).filter(Boolean).sort();
     const ultima = datas.length ? datas[datas.length - 1] : null;
+    const primeira = datas.length ? datas[0] : null;
     const rr = (window.dash && window.dash.data) ? window.dash.data('resumo') : null;
     const semAtual = rr && rr.data ? (rr.data.find((x) => x.atual === 1) || {}).semana : null;
     const kv = (k, v, mono) => { const row = el('div', 'adm-kv'); row.append(el('span', 'adm-kv-k', k), el('b', mono ? 'adm-mono' : '', v)); return row; };
@@ -173,8 +174,8 @@
       kv('Build', BUILD, true),
       kv('Hospedagem', 'GitHub Pages', false),
       kv('Backend', 'Supabase · iemdlzzzynzmmbnczjwk', true),
-      kv('Funções', 'portal · metas · aovivo', true),
       kv('DCs monitorados', 'DC-PI2 · DC-CE1 · DC-PI3', false),
+      kv('Período na base', primeira ? `${brData(primeira)} → ${brData(ultima)}` : '—', false),
       kv('Última data na base', brData(ultima), false),
       kv('Semana operacional', brData(semAtual), false),
       kv('Registros diários', diario.length.toLocaleString('pt-BR'), false),
@@ -193,6 +194,25 @@
 
     grid.append(amb, fon);
     sec.append(grid);
+
+    // ---- funções: ping de saúde ----
+    const BASE = 'https://iemdlzzzynzmmbnczjwk.supabase.co/functions/v1/';
+    const saude = el('div', 'adm-sys-col'); saude.style.marginTop = '16px';
+    saude.append(el('div', 'adm-sys-cap', 'Funções (saúde)'));
+    const sw = el('div', 'adm-fontes adm-saude');
+    const aovivoOk = (((window.dash && window.dash.data) ? window.dash.data('aovivo') : null) || {}).status === 'ok';
+    [['portal', !!D], ['metas', true], ['aovivo', aovivoOk]].forEach(([ep, sinal]) => {
+      const f = el('div', 'adm-fonte chk');
+      const s = el('span', 'adm-fonte-s', 'verificando…');
+      f.append(el('span', 'adm-fonte-d', ''), el('span', 'adm-fonte-n', ep), el('span', 'adm-fonte-ep adm-mono', '/functions/v1/' + ep), s);
+      sw.append(f);
+      const t0 = performance.now();
+      fetch(BASE + ep, {method: 'GET', cache: 'no-store'})
+        .then(() => { f.className = 'adm-fonte ok'; s.textContent = 'online · ' + Math.round(performance.now() - t0) + 'ms'; })
+        .catch(() => { if (sinal) { f.className = 'adm-fonte ok'; s.textContent = 'online'; } else { f.className = 'adm-fonte off'; s.textContent = 'sem resposta'; } });
+    });
+    saude.append(sw);
+    sec.append(saude);
     return sec;
   }
 
@@ -200,9 +220,8 @@
     const A = agrega(D);
     const body = painel.querySelector('.adm-body'); body.replaceChildren();
 
-    body.append(secaoAcesso()); // confirma quem é o admin
-    body.append(secaoSistema()); // ambiente, build e fontes de dados
-    body.append(secaoRobo(D)); // monitor do robô no topo
+    body.append(secaoSistema()); // ambiente, build, fontes e saúde das funções
+    body.append(secaoRobo(D)); // monitor do robô
     body.append(secaoMetas()); // metas e desafios por indicador/DC
 
     // cards de resumo
@@ -240,6 +259,8 @@
     const g = el('div', 'adm-dias'); const maxD = Math.max(1, ...A.dias14.map((d) => d.n));
     A.dias14.forEach((d) => { const col = el('div', 'adm-dia'); const b = el('div', 'adm-dia-b'); b.style.height = (d.n / maxD * 100) + '%'; b.title = `${d.label}: ${d.n}`; col.append(b, el('div', 'adm-dia-l', d.label.slice(0, 2))); g.append(col); });
     sec3.append(g); body.append(sec3);
+
+    body.append(secaoAcesso()); // confirmação de admin no rodapé
   }
 
   // ---- botão + painel ----
