@@ -116,7 +116,7 @@
   const marcaMeta = (alvo, taxa, cabecalho, dc) => { const g = window.metaDe ? window.metaDe('consolidacao', dc || 'DC-PI2') : [80, 90]; return PT.marcaMeta(alvo, {valor: taxa, meta: (g[0] != null ? g[0] : 80) / 100, desafio: (g[1] != null ? g[1] : 90) / 100, cabecalho}); }; // metas do painel dev (consolidação em %)
 
   // ----- gráfico dos últimos 7 dias: recebido e consolidado (eixo esquerdo) + % (eixo direito) -----
-  function grafico(box, dias) {
+  function grafico(box, dias, dc) {
     box.replaceChildren();
     const W = Math.max(300, box.clientWidth || 600), H = 230, ml = 46, mr = 46, mt = 22, mb = 24;
     box.append(PT.legend([{name: 'Consolidado', color: 'var(--pt-c2)'}, {name: '% Consolidado', color: 'var(--color-fg-muted)'}]));
@@ -130,7 +130,7 @@
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${W - mr},0)`).call(d3.axisRight(y2).ticks(4).tickFormat((v) => PT.fmt(v * 100, 'int') + '%').tickSize(0)).call((g) => g.select('.domain').remove());
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickFormat(PT.dData).tickSizeOuter(0));
     const ref = svg.append('g').attr('class', 'ref');
-    const gMeta = window.metaDe ? window.metaDe('consolidacao', 'DC-PI2') : [80]; const mPct = gMeta[0] != null ? gMeta[0] : 80, yMeta = mPct / 100;
+    const gMeta = window.metaDe ? window.metaDe('consolidacao', dc || 'DC-PI2') : [80]; const mPct = gMeta[0] != null ? gMeta[0] : 80, yMeta = mPct / 100;
     ref.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y2(yMeta)).attr('y2', y2(yMeta));
     ref.append('text').attr('x', W - mr - 4).attr('y', y2(yMeta) + 13).attr('text-anchor', 'end').text('Meta ' + mPct + '%');
     const serie = (campo, cor, escala, tracejado, rotulo) => {
@@ -192,8 +192,8 @@
     const g = el('div', 'pt-chart off-graf');
     corpo.append(kpis, g);
     p.append(h, corpo);
-    marcaMeta(p, sem.taxa, h); // destaca o DC quando a % da semana bate a meta
-    requestAnimationFrame(() => grafico(g, dias)); // precisa estar na página para medir a largura
+    marcaMeta(p, sem.taxa, h, dc); // destaca o DC quando a % da semana bate a meta
+    requestAnimationFrame(() => grafico(g, dias, dc)); // precisa estar na página para medir a largura
     return p;
   }
 
@@ -232,8 +232,8 @@
     const g = el('div', 'pt-chart off-graf');
     corpo.append(kpis, g);
     p.append(h, corpo);
-    marcaMeta(p, sem.taxa, h); // destaca o DC quando a % da semana bate a meta
-    requestAnimationFrame(() => grafico(g, dias)); // precisa estar na página para medir a largura
+    marcaMeta(p, sem.taxa, h, dc); // destaca o DC quando a % da semana bate a meta
+    requestAnimationFrame(() => grafico(g, dias, dc)); // precisa estar na página para medir a largura
     return p;
   }
 
