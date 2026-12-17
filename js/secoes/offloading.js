@@ -130,8 +130,9 @@
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${W - mr},0)`).call(d3.axisRight(y2).ticks(4).tickFormat((v) => PT.fmt(v * 100, 'int') + '%').tickSize(0)).call((g) => g.select('.domain').remove());
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - mb})`).call(d3.axisBottom(x).tickFormat(PT.dData).tickSizeOuter(0));
     const ref = svg.append('g').attr('class', 'ref');
-    ref.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y2(0.8)).attr('y2', y2(0.8));
-    ref.append('text').attr('x', W - mr - 4).attr('y', y2(0.8) + 13).attr('text-anchor', 'end').text('Meta 80%');
+    const gMeta = window.metaDe ? window.metaDe('consolidacao', 'DC-PI2') : [80]; const mPct = gMeta[0] != null ? gMeta[0] : 80, yMeta = mPct / 100;
+    ref.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y2(yMeta)).attr('y2', y2(yMeta));
+    ref.append('text').attr('x', W - mr - 4).attr('y', y2(yMeta) + 13).attr('text-anchor', 'end').text('Meta ' + mPct + '%');
     const serie = (campo, cor, escala, tracejado, rotulo) => {
       const pts = dias.filter((d) => d[campo] != null);
       svg.append('path').datum(pts).attr('fill', 'none').style('stroke', cor).attr('stroke-width', 2.2).attr('stroke-dasharray', tracejado ? '5 4' : null)

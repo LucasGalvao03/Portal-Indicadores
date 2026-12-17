@@ -90,7 +90,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>OffLoading · Taxa de consolidação</h2>
-        <p>Pacotes consolidados em saca sobre os pacotes recebidos, por dia. Meta 80% · desafio 90%. Lido direto do Google Sheets a cada abertura.</p>
+        <p>Pacotes consolidados em saca sobre os pacotes recebidos, por dia. <span data-draw="meta-off">Meta 80% · desafio 90%</span>. Lido direto do Google Sheets a cada abertura.</p>
       </div>
     </div>
     <div id="off-painel" class="off-painel" data-draw="off-painel" data-source="off_todos off_hora"></div>
@@ -123,7 +123,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>No Scan · Pedidos sem registro de expedição</h2>
-        <p>Pedidos recebidos na DS sem bipe de expedição no DC, sobre o total recebido. Meta até 1% · desafio até 0,7%.</p>
+        <p>Pedidos recebidos na DS sem bipe de expedição no DC, sobre o total recebido. <span data-draw="meta-noscan">Meta até 1% · desafio até 0,7%</span>.</p>
       </div>
     </div>
     <div id="noscan-painel" class="off-painel" data-draw="noscan-painel" data-source="diario"></div>
@@ -134,7 +134,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>No Tracking · Pacotes sem rastreio</h2>
-        <p>Pacotes parados sem nova leitura, por faixa de dias. O indicador acompanha os parados há 4 dias ou mais. Metas: PI2 até 80 · CE1 até 30 · PI3 até 20.</p>
+        <p>Pacotes parados sem nova leitura, por faixa de dias. O indicador acompanha os parados há 4 dias ou mais. <span data-draw="meta-nt">Metas: PI2 até 80 · CE1 até 30 · PI3 até 20</span>.</p>
       </div>
       <p class="pt-note" data-draw="nt-ref" data-source="notracking">—</p>
     </div>
@@ -146,7 +146,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>Erro de Triagem · Pacotes enviados para a DS errada</h2>
-        <p>Erros de triagem sobre o total recebido, por dia. Meta até 0,1% · desafio até 0,04%.</p>
+        <p>Erros de triagem sobre o total recebido, por dia. <span data-draw="meta-erro">Meta até 0,1% · desafio até 0,04%</span>.</p>
       </div>
     </div>
     <div id="erro-painel" class="off-painel" data-draw="erro-painel" data-source="diario"></div>
@@ -157,7 +157,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>Eficiência HC · Produtividade por pessoa</h2>
-        <p>Volume recebido dividido pela quantidade de pessoas no dia (pacotes por pessoa). Metas: PI2 800 · CE1 e PI3 850. Desafios: PI2 850 · CE1 e PI3 900.</p>
+        <p>Volume recebido dividido pela quantidade de pessoas no dia (pacotes por pessoa). <span data-draw="meta-hc">Metas: PI2 800 · CE1 850 · PI3 850. Desafios: PI2 850 · CE1 900 · PI3 900</span>.</p>
       </div>
     </div>
     <div id="hc-painel" class="off-painel" data-draw="hc-painel" data-source="diario"></div>
@@ -168,7 +168,7 @@
     <div class="pt-sec-head">
       <div>
         <h2>Pontualidade de Transporte</h2>
-        <p>Rotas de transferência que saíram do DC depois do horário previsto. Meta até 7% de rotas atrasadas · desafio 0%.</p>
+        <p>Rotas de transferência que saíram do DC depois do horário previsto. <span data-draw="meta-pont">Meta até 7% de rotas atrasadas · desafio 0%</span>.</p>
       </div>
     </div>
     <div id="pont-painel" class="off-painel" data-draw="pont-painel" data-source="diario"></div>
@@ -215,6 +215,7 @@
 <script src="js/motor.js?v=202612021210"></script>
 <script src="js/fontes-e-calculos.js?v=202612021210"></script>
 <script src="js/utils.js?v=202612072338"></script>
+<script src="js/meta-textos.js?v=202612162130"></script>
 <script src="js/periodo.js?v=202612071836"></script>
 <script src="js/abas.js?v=202612142200"></script>
 <script src="js/desenhos-genericos.js?v=202612021210"></script>
@@ -223,7 +224,7 @@
 <script src="js/secoes/resumo-relatorio.js?v=202612151832"></script>
 <script src="js/secoes/ranking.js?v=202612151840"></script>
 <script src="js/secoes/graficos-diarios.js?v=202612161905"></script>
-<script src="js/secoes/offloading.js?v=202612161905"></script>
+<script src="js/secoes/offloading.js?v=202612162130"></script>
 <script src="js/experiencia.js?v=202612072343"></script>
 <script src="js/animacoes.js?v=202612021210"></script>
 <script src="js/social.js?v=202612121549"></script>
