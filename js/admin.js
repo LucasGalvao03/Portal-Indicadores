@@ -200,16 +200,17 @@
     const saude = el('div', 'adm-sys-col'); saude.style.marginTop = '16px';
     saude.append(el('div', 'adm-sys-cap', 'Funções (saúde)'));
     const sw = el('div', 'adm-fontes adm-saude');
-    const aovivoOk = (((window.dash && window.dash.data) ? window.dash.data('aovivo') : null) || {}).status === 'ok';
-    [['portal', !!D], ['metas', true], ['aovivo', aovivoOk]].forEach(([ep, sinal]) => {
+    ['portal', 'metas', 'aovivo'].forEach((ep) => {
       const f = el('div', 'adm-fonte chk');
       const s = el('span', 'adm-fonte-s', 'verificando…');
       f.append(el('span', 'adm-fonte-d', ''), el('span', 'adm-fonte-n', ep), el('span', 'adm-fonte-ep adm-mono', '/functions/v1/' + ep), s);
       sw.append(f);
       const t0 = performance.now();
-      fetch(BASE + ep, {method: 'GET', cache: 'no-store'})
-        .then(() => { f.className = 'adm-fonte ok'; s.textContent = 'online · ' + Math.round(performance.now() - t0) + 'ms'; })
-        .catch(() => { if (sinal) { f.className = 'adm-fonte ok'; s.textContent = 'online'; } else { f.className = 'adm-fonte off'; s.textContent = 'sem resposta'; } });
+      const online = () => { f.className = 'adm-fonte ok'; s.textContent = 'online · ' + Math.round(performance.now() - t0) + 'ms'; };
+      // 1ª tentativa com CORS (mede e confirma); se o CORS barrar a resposta de erro, 2ª com no-cors só testa se está no ar
+      fetch(BASE + ep, {cache: 'no-store'}).then(online)
+        .catch(() => fetch(BASE + ep, {mode: 'no-cors', cache: 'no-store'}).then(online)
+          .catch(() => { f.className = 'adm-fonte off'; s.textContent = 'sem resposta'; }));
     });
     saude.append(sw);
     sec.append(saude);
