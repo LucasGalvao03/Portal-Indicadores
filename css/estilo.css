@@ -156,9 +156,9 @@ html, body { margin: 0; background: var(--color-bg); }
 .rk-nome { font-weight: 800; font-size: 15px; line-height: 1.18; min-height: 36px; display: flex; align-items: center; margin-top: 2px; }
 .rk-dc { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--imile-azul); font-size: 13px; margin-top: 2px; }
 .rk-dc i { width: 9px; height: 9px; border-radius: 50%; }
-.rk-pts { font-family: var(--font-anthropic-serif); font-size: 42px; line-height: 1; color: #1766c0; font-variant-numeric: tabular-nums; margin-top: 8px; }
-.rk-1 .rk-pts { font-size: 48px; }
-.rk-pts-u { font-size: 15px; color: #6b7891; font-weight: 600; }
+.rk-front .rk-pts { font-family: var(--font-anthropic-serif); font-size: 42px; line-height: 1; color: #1766c0; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.rk-1 .rk-front .rk-pts { font-size: 48px; }
+.rk-front .rk-pts-u { font-size: 15px; color: #6b7891; font-weight: 600; }
 .rk-hint { margin-top: auto; font-size: 10px; color: #bcab74; padding-top: 8px; }
 
 /* verso: carta de detalhes */
