@@ -10,6 +10,12 @@
     ['Taxa de Consolidação', 'pct', 'maior', '集包率'],
     ['Pontualidade de Transporte', 'pct', 'menor', '准时发车'],
   ];
+  // responsável por cada DC (foto + nome) — mostrado no pódio
+  const PESSOA = {
+    'DC-PI2': {nome: 'Antonio Emerson Ribeiro da Silva', foto: 'fotos/pi2.jpg'},
+    'DC-CE1': {nome: 'Grayce Hellen Moura Meireles', foto: 'fotos/ce1.jpg'},
+    'DC-PI3': {nome: 'Abimael Soares Medeiros dos Santos', foto: 'fotos/pi3.jpg'},
+  };
   // período selecionado (default = semana atual); fica em dash.params().rkP
   const periodoSel = (g) => {
     if (g.status !== 'ok') return null;
@@ -46,24 +52,73 @@
   });
 
   // ----- pódio (2º à esquerda, 1º ao centro em dourado, 3º à direita) -----
+  // coroa de louros em SVG ao redor da foto (ramo de folhas douradas, com abertura no topo)
+  function laurelSVG() {
+    const cx = 70, cy = 73, R = 60, folhas = [];
+    for (let a = 292; a <= 292 + 276; a += 11) {
+      const ang = a % 360, rad = ang * Math.PI / 180;
+      const x = cx + R * Math.cos(rad), y = cy + R * Math.sin(rad);
+      folhas.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + 90).toFixed(1)})"><ellipse rx="9.2" ry="3.7"/></g>`);
+    }
+    return `<svg class="rk-laurel" viewBox="0 0 140 150" aria-hidden="true"><defs><linearGradient id="rkLaurel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dd82"/><stop offset="1" stop-color="#c3922a"/></linearGradient></defs><g fill="url(#rkLaurel)">${folhas.join('')}</g></svg>`;
+  }
+
+  // verso da carta: detalhamento dos indicadores daquele DC (estilo "carta")
+  function versoCard(r, p) {
+    const rk = dash.data('ranking');
+    const det = (rk && rk.status === 'ok') ? rk.data.filter((x) => x.dc === r.dc && x.periodo === r.periodo) : [];
+    const wrap = el('div', 'rk-card');
+    const head = el('div', 'rk-card-h');
+    head.append(el('div', 'rk-card-nome', p.nome), el('div', 'rk-card-dc', r.dc));
+    wrap.append(head);
+    const tot = el('div', 'rk-card-tot');
+    tot.append(el('span', 'rk-card-tot-v', PT.fmt(r.total, 'int')), el('span', 'rk-card-tot-m', '/ 130'), el('span', 'rk-card-tot-p', PT.fmt(r.pct, 'pct')));
+    wrap.append(tot, el('div', 'rk-card-cap', 'Pontos por indicador'));
+    const lista = el('div', 'rk-card-ind');
+    IND.forEach(([nome, fmt, melhor, zh]) => {
+      const d = det.find((x) => x.indicador === nome);
+      const maxP = d ? Math.round(d.peso * 100) + 5 : 0;
+      const pts = d ? d.pontos : null;
+      const bateu = (pts == null) ? 'sem' : (pts === 0 ? 'fora' : pts > Math.round(d.peso * 100) ? 'desafio' : 'meta');
+      const ic = {desafio: '★', meta: '✔', fora: '✖', sem: '–'}[bateu];
+      const row = el('div', 'rk-ir');
+      row.append(el('span', 'rk-ir-dot ' + bateu, ''), el('span', 'rk-ir-n', nome));
+      const bar = el('div', 'rk-ir-bar'); const fill = el('span', 'f-' + bateu); fill.style.width = (maxP ? Math.round(100 * (pts || 0) / maxP) : 0) + '%'; bar.append(fill);
+      row.append(bar, el('span', 'rk-ir-v ' + bateu, (pts == null ? '—' : pts + '/' + maxP) + ' ' + ic));
+      lista.append(row);
+    });
+    wrap.append(lista);
+    return wrap;
+  }
+
   dash.draw('ranking-podio', (box) => {
     const g = dash.data('ranking_total');
     if (g.status !== 'ok') { box.replaceChildren(el('p', 'pt-note', '—')); return; }
     const rows = g.data.filter((x) => x.periodo === cur()).sort((a, b) => a.posicao - b.posicao);
-    const meta = {1: ['🏆 1º LUGAR', 'rk-1'], 2: ['🥈 2º LUGAR', 'rk-2'], 3: ['🥉 3º LUGAR', 'rk-3']};
     const ordem = {1: 2, 2: 1, 3: 3}; // 1º no centro
+    const rotLugar = {1: '1º LUGAR', 2: '2º LUGAR', 3: '3º LUGAR'};
     box.replaceChildren(...rows.map((r) => {
+      const p = PESSOA[r.dc] || {nome: r.dc, foto: ''};
       const where = 'chave=' + PT.enc(r.chave);
-      const [rot, cls] = meta[r.posicao] || [r.posicao + 'º', ''];
-      const c = el('div', 'rk-pod ' + cls); c.style.order = ordem[r.posicao] || r.posicao;
-      c.append(el('div', 'rk-pod-bar', rot));
-      const b = el('div', 'rk-pod-b');
-      const dc = el('div', 'rk-pod-dc'); const i = el('i'); i.style.background = PT.cor(r.dc); dc.append(i, document.createTextNode(r.dc));
-      const big = el('div', 'rk-pod-pts'); big.append(PT.mark(el('span', '', PT.fmt(r.total, 'int')), 'ranking_total', 'total', where), document.createTextNode(' pts'));
-      const st = el('div', 'rk-pod-st');
-      st.append(el('span', 'ok', `★ ${r.desafios} desafio`), el('span', 'ok', `✔ ${r.metas} meta`), el('span', 'bad', `✖ ${r.falhas} fora`));
-      b.append(dc, big, el('div', 'rk-pod-sub', `de 130 possíveis · ${PT.fmt(r.pct, 'pct')}`), st);
-      c.append(b);
+      const c = el('div', 'rk-pod rk-' + r.posicao); c.style.order = ordem[r.posicao] || r.posicao;
+      c.addEventListener('click', () => c.classList.toggle('rk-flipped')); // toque: vira a carta
+      const flip = el('div', 'rk-flip');
+
+      const front = el('div', 'rk-face rk-front');
+      if (r.posicao === 1) front.append(el('div', 'rk-crown', '👑'));
+      front.append(el('div', 'rk-lugar', rotLugar[r.posicao] || r.posicao + 'º'));
+      const ph = el('div', 'rk-ph'); ph.innerHTML = laurelSVG();
+      const img = el('img', 'rk-ph-img'); img.src = p.foto; img.alt = p.nome; img.loading = 'lazy';
+      ph.append(img, el('div', 'rk-ph-rank', r.posicao + 'º'));
+      front.append(ph, el('div', 'rk-nome', p.nome));
+      const dc = el('div', 'rk-dc'); const dot = el('i'); dot.style.background = PT.cor(r.dc); dc.append(dot, document.createTextNode(r.dc)); front.append(dc);
+      front.append(el('div', 'rk-div'));
+      const pts = el('div', 'rk-pts'); pts.append(PT.mark(el('span', '', PT.fmt(r.total, 'int')), 'ranking_total', 'total', where), el('span', 'rk-pts-u', ' pts')); front.append(pts);
+      const st = el('div', 'rk-st'); st.append(el('span', 'ok', `★ ${r.desafios}`), el('span', 'ok', `✔ ${r.metas}`), el('span', 'bad', `✖ ${r.falhas}`)); front.append(st);
+      front.append(el('div', 'rk-hint', 'passe o mouse / toque para ver os indicadores'));
+
+      const back = el('div', 'rk-face rk-back'); back.append(versoCard(r, p));
+      flip.append(front, back); c.append(flip);
       return c;
     }));
   });
