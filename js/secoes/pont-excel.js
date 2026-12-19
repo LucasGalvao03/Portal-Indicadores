@@ -12,7 +12,7 @@
   const hora = (t) => (t ? t.slice(11, 16) : '—');
   // meta do painel dev vem como "% de rotas atrasadas" (meta 7 = 7%); aqui converte para "saiu no prazo"
   const prazoDe = () => { const g = window.metaDe ? window.metaDe('pontualidade', 'DC-PI2') : [7, 0]; const noPrazo = (v) => 1 - (v != null ? v : 0) / 100; return {meta: noPrazo(g[0] != null ? g[0] : 7), desafio: noPrazo(g[1] != null ? g[1] : 0)}; };
-  let diaEscolhido = null, periodo = 'dia', visao = 'dc', dcRotas = 'DC-PI2', ordem = 'inicio', metaMin = 60, tolerancia = 0;
+  let diaEscolhido = null, periodo = 'dia', visao = 'dc', dcRotas = 'DC-PI2', ordem = 'inicio', metaMin = 60, tolerancia = 0, filtroStatus = 'todos';
   const perSt = PERIODO.estado();
 
   // dados de um DC num período (dentro = predicado de data)
@@ -82,6 +82,8 @@
     });
     const ord = {inicio: (x, y) => (x.primeiro || '').localeCompare(y.primeiro || ''), pacotes: (x, y) => y.pacotes - x.pacotes, status: (x, y) => (y.atraso ?? -1e9) - (x.atraso ?? -1e9)};
     linhas.sort(ord[ordem]);
+    // filtro de status aplicado só à tabela (os KPIs continuam sobre o total do período)
+    const linhasTab = filtroStatus === 'todos' ? linhas : linhas.filter((l) => l.st[1] === (filtroStatus === 'noprazo' ? 'pd-ok' : 'pd-atraso'));
     const atrasadas = linhas.filter((l) => l.atraso != null && l.atraso > 0);
     const aguard = linhas.filter((l) => l.veiculo && !l.real).length, semId = linhas.filter((l) => !l.veiculo).length;
     const dss = C.ds.filter((r) => (dc === 'Todos' || r.dc === dc) && cobre(r.data));
@@ -102,14 +104,14 @@
     );
 
     // tabela de rotas
-    const maxPac = d3.max(linhas, (l) => l.pacotes) || 1, maxDur = d3.max(linhas, (l) => l.dur) || 1;
+    const maxPac = d3.max(linhasTab, (l) => l.pacotes) || 1, maxDur = d3.max(linhasTab, (l) => l.dur) || 1;
     const todos = dc === 'Todos';
     const t = el('table', 'pd-tbl');
     t.innerHTML = `<thead><tr><th colspan="${todos ? 7 : 6}">Rota</th><th colspan="3" class="pd-car">Carregamento</th><th colspan="3" class="pd-sai">Saída</th></tr>` +
       `<tr><th>#</th>${todos ? '<th>DC</th>' : ''}<th>Data</th><th>DS destino</th><th>Vehicle ID</th><th>Pacotes</th><th>Sacas</th><th>Bipes</th><th>Duração</th><th>Meta</th><th>Prevista</th><th>Real</th><th>Status</th></tr></thead>`;
     const tb = el('tbody', '');
     const barra = (v, max, txt, cls) => { const td = el('td', 'pd-barra ' + cls); const s = el('span', ''); s.style.width = `${Math.round((v / max) * 100)}%`; td.append(s, el('b', '', txt)); return td; };
-    linhas.forEach((l, i) => {
+    linhasTab.forEach((l, i) => {
       const tr = el('tr', '');
       tr.append(el('td', '', String(i + 1)));
       if (todos) tr.append(el('td', 'pd-vid', l.dc));
@@ -120,7 +122,7 @@
         el('td', '', l.prevista ? hora(l.prevista) : '—'), el('td', '', l.real ? hora(l.real) : ''), el('td', 'pd-st ' + l.st[1], l.st[0]));
       tb.append(tr);
     });
-    if (!linhas.length) { const tr = el('tr', ''); const td = el('td', 'pt-note', 'Sem rotas nesse período.'); td.colSpan = todos ? 13 : 12; tr.append(td); tb.append(tr); }
+    if (!linhasTab.length) { const tr = el('tr', ''); const td = el('td', 'pt-note', filtroStatus !== 'todos' ? 'Nenhuma rota nesse status.' : 'Sem rotas nesse período.'); td.colSpan = todos ? 13 : 12; tr.append(td); tb.append(tr); }
     t.append(tb);
     const cr = el('div', 'pt-card pd-c-rotas');
     cr.append(el('h3', '', `Rotas — ${dc}`), (() => { const w = el('div', 'pt-tbl-wrap'); w.append(t); return w; })());
@@ -179,9 +181,11 @@
       sDc.addEventListener('change', () => { dcRotas = sDc.value; dash.render(); });
       const sOrd = el('select', 'dash-select'); [['inicio', 'Início'], ['pacotes', 'Pacotes'], ['status', 'Atraso']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (v === ordem) o.selected = true; sOrd.append(o); });
       sOrd.addEventListener('change', () => { ordem = sOrd.value; dash.render(); });
+      const sStatus = el('select', 'dash-select'); [['todos', 'Todos'], ['noprazo', 'No Prazo'], ['foraprazo', 'Fora do Prazo']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; if (v === filtroStatus) o.selected = true; sStatus.append(o); });
+      sStatus.addEventListener('change', () => { filtroStatus = sStatus.value; dash.render(); });
       const num = (v, set) => { const i = el('input', 'dash-select pd-num'); i.type = 'number'; i.min = 0; i.value = v; i.addEventListener('change', () => { set(Number(i.value) || 0); dash.render(); }); return i; };
       const rot = (t, c) => { const l = el('label', '', t + ' '); l.append(c); return l; };
-      ctl2.append(rot('DC', sDc), rot('Ordenar', sOrd), rot('Meta (min)', num(metaMin, (v) => { metaMin = v; })), rot('Tolerância (min)', num(tolerancia, (v) => { tolerancia = v; })));
+      ctl2.append(rot('DC', sDc), rot('Ordenar', sOrd), rot('Status', sStatus), rot('Meta (min)', num(metaMin, (v) => { metaMin = v; })), rot('Tolerância (min)', num(tolerancia, (v) => { tolerancia = v; })));
       box.replaceChildren(ctl, info, ctl2, rotasEDs(C, dcRotas, cobre, de, ate));
       return;
     }
