@@ -52,15 +52,22 @@
   });
 
   // ----- pódio (2º à esquerda, 1º ao centro em dourado, 3º à direita) -----
-  // coroa de louros em SVG ao redor da foto (ramo de folhas douradas, com abertura no topo)
-  function laurelSVG() {
-    const cx = 70, cy = 73, R = 60, folhas = [];
-    for (let a = 292; a <= 292 + 276; a += 11) {
-      const ang = a % 360, rad = ang * Math.PI / 180;
-      const x = cx + R * Math.cos(rad), y = cy + R * Math.sin(rad);
-      folhas.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + 90).toFixed(1)})"><ellipse rx="9.2" ry="3.7"/></g>`);
-    }
-    return `<svg class="rk-laurel" viewBox="0 0 140 150" aria-hidden="true"><defs><linearGradient id="rkLaurel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dd82"/><stop offset="1" stop-color="#c3922a"/></linearGradient></defs><g fill="url(#rkLaurel)">${folhas.join('')}</g></svg>`;
+  // coroa de louros em SVG ao redor da foto: dois ramos (folhas em duas camadas),
+  // com abertura embaixo (pro selo da posição) e no topo (pra coroa). Cor por posição.
+  const LAUREL = {1: ['#f7dd82', '#c3922a'], 2: ['#eef2f7', '#9aa7bb'], 3: ['#f1c492', '#a9672f']};
+  function laurelSVG(pos) {
+    const cx = 80, cy = 84, folhas = [];
+    const folha = (R, rx, ry) => {
+      for (let a = 0; a < 360; a += 9) {
+        if ((a > 80 && a < 100) || (a > 260 && a < 280)) continue; // aberturas: base (selo) e topo (coroa)
+        const rad = a * Math.PI / 180, x = cx + R * Math.cos(rad), y = cy + R * Math.sin(rad);
+        folhas.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a + 90).toFixed(1)})"><ellipse rx="${rx}" ry="${ry}"/></g>`);
+      }
+    };
+    folha(63, 11, 4.3); // camada externa
+    folha(50, 8, 3.1);  // camada interna (volume)
+    const [c0, c1] = LAUREL[pos] || LAUREL[1], id = 'rkLaurel' + pos;
+    return `<svg class="rk-laurel" viewBox="0 0 160 168" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></linearGradient></defs><g fill="url(#${id})">${folhas.join('')}</g></svg>`;
   }
 
   // verso da carta: detalhamento dos indicadores daquele DC (estilo "carta")
@@ -105,17 +112,14 @@
       const flip = el('div', 'rk-flip');
 
       const front = el('div', 'rk-face rk-front');
-      if (r.posicao === 1) front.append(el('div', 'rk-crown', '👑'));
-      front.append(el('div', 'rk-lugar', rotLugar[r.posicao] || r.posicao + 'º'));
-      const ph = el('div', 'rk-ph'); ph.innerHTML = laurelSVG();
+      const medal = el('div', 'rk-medal'); medal.innerHTML = laurelSVG(r.posicao);
+      if (r.posicao === 1) medal.append(el('div', 'rk-crown', '👑'));
       const img = el('img', 'rk-ph-img'); img.src = p.foto; img.alt = p.nome; img.loading = 'lazy';
-      ph.append(img, el('div', 'rk-ph-rank', r.posicao + 'º'));
-      front.append(ph, el('div', 'rk-nome', p.nome));
+      medal.append(img, el('div', 'rk-ph-rank rk-ph-' + r.posicao, r.posicao + 'º'));
+      front.append(medal, el('div', 'rk-nome', p.nome));
       const dc = el('div', 'rk-dc'); const dot = el('i'); dot.style.background = PT.cor(r.dc); dc.append(dot, document.createTextNode(r.dc)); front.append(dc);
-      front.append(el('div', 'rk-div'));
       const pts = el('div', 'rk-pts'); pts.append(PT.mark(el('span', '', PT.fmt(r.total, 'int')), 'ranking_total', 'total', where), el('span', 'rk-pts-u', ' pts')); front.append(pts);
-      const st = el('div', 'rk-st'); st.append(el('span', 'ok', `★ ${r.desafios}`), el('span', 'ok', `✔ ${r.metas}`), el('span', 'bad', `✖ ${r.falhas}`)); front.append(st);
-      front.append(el('div', 'rk-hint', 'passe o mouse / toque para ver os indicadores'));
+      front.append(el('div', 'rk-hint', 'passe o mouse · toque para ver os indicadores'));
 
       const back = el('div', 'rk-face rk-back'); back.append(versoCard(r, p));
       flip.append(front, back); c.append(flip);
