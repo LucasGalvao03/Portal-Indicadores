@@ -365,7 +365,9 @@
     const atual = somaSet(rows, new Set(dias), dc);
     if (atual.rec <= 0 && atual.con <= 0) return null; // DC sem dados no período: não entra
     const de = dias[0], len = dias.length;
-    const ant = total(rows, soma(de, -len), soma(de, -1), dc); // mesmo nº de dias imediatamente antes
+    // período anterior: os `len` dias COM dados imediatamente antes (pula dias vazios do DC)
+    const diasDC = [...new Set(rows.filter((r) => r.dc === dc && (r.recebido_off > 0 || r.consolidado > 0)).map((r) => r.data))].sort();
+    const ant = somaSet(rows, new Set(diasDC.filter((d) => d < de).slice(-len)), dc);
     let varTxt = '';
     if (atual.taxa != null && ant.taxa != null) {
       const dpp = (atual.taxa - ant.taxa) * 100;
