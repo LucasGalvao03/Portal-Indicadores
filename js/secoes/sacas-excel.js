@@ -1,6 +1,9 @@
 /* ---------- Controle de Sacas no layout do Excel (Devolução DS → DC) ---------- */
 (() => {
   const DCS = ['DC-PI2', 'DC-PI3', 'DC-CE1'];
+  const ehDSpropria = (r) => /\b(CERI|PIAI|PICI)\b/.test(String(r.ds || '').toUpperCase()); // DSs próprias: fora da cobrança
+  const MIN_SACAS = 30; // a DS só deve enviar com >= 30 sacas; abaixo disso é "Qtd não atingida"
+  const qtdNaoAtingida = (r) => r.env > 0 && r.env < MIN_SACAS;
   const el = (t, c, x) => PT.el(t, c, x);
   const ISO = (d) => d.toISOString().slice(0, 10);
   const soma = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return ISO(t); };
@@ -95,14 +98,15 @@
     const esps = [...new Set(rows.map((r) => r.esp || '(sem especialista)'))].sort();
     if (dcDet !== 'Todos') rows = rows.filter((r) => r.dc === dcDet);
     if (espDet !== 'Todos') rows = rows.filter((r) => (r.esp || '(sem especialista)') === espDet);
-    if (mostrar !== 'todas') rows = rows.filter((r) => statusDe(r)[1] === mostrar);
+    if (mostrar === 'sd-qtd') rows = rows.filter(qtdNaoAtingida);
+    else if (mostrar !== 'todas') rows = rows.filter((r) => statusDe(r)[1] === mostrar);
     rows = [...rows].sort((a, b) => (b.env - b.dev) - (a.env - a.dev) || b.env - a.env);
     const t = tot(rows);
     const out = el('div', 'sd-det');
     const ctl = el('div', 'pt-controls pd-filtros2');
     const sel = (rot, ops, val, set) => { const l = el('label', '', rot + ' '); const s = el('select', 'dash-select'); ops.forEach(([v, tx]) => { const o = el('option', '', tx); o.value = v; if (v === val) o.selected = true; s.append(o); }); s.addEventListener('change', () => { set(s.value); dash.render(); }); l.append(s); return l; };
     ctl.append(sel('DC', [['Todos', 'Todos'], ...DCS.map((d) => [d, d])], dcDet, (v) => { dcDet = v; }),
-      sel('Mostrar', [['todas', 'Todas as DSs'], ['sd-sem', 'Sem devolução'], ['sd-parc', 'Parcial'], ['sd-ok', 'Completa']], mostrar, (v) => { mostrar = v; }),
+      sel('Mostrar', [['todas', 'Todas as DSs'], ['sd-qtd', 'Qtd não atingida (< 30)'], ['sd-sem', 'Sem devolução'], ['sd-parc', 'Parcial'], ['sd-ok', 'Completa']], mostrar, (v) => { mostrar = v; }),
       sel('Especialista', [['Todos', 'Todos'], ...esps.map((e) => [e, e])], espDet, (v) => { espDet = v; }));
     out.append(ctl, el('p', 'pd-info', `${rows.length} DSs  ·  ${PT.fmt(t.env, 'int')} enviadas  ·  ${PT.fmt(t.dev, 'int')} devolvidas  ·  saldo ${PT.fmt(t.saldo, 'int')}`));
     const tb = el('table', 'sd-tbl');
@@ -110,9 +114,13 @@
     const b = el('tbody', '');
     rows.forEach((r, i) => {
       const p = r.env ? r.dev / r.env : null, st = statusDe(r), tr = el('tr', '');
+      const stTd = el('td', ''), stWrap = el('div', 'sd-st-wrap');
+      stWrap.append(el('span', 'sd-st ' + st[1], st[0]));
+      if (qtdNaoAtingida(r)) stWrap.append(el('span', 'sd-st sd-qtd', 'Qtd não atingida'));
+      stTd.append(stWrap);
       tr.append(el('td', '', String(i + 1)), el('td', '', r.dc), el('td', 'b', r.ds), el('td', 'sd-esp', r.esp || '—'), el('td', 'num', PT.fmt(r.env, 'int')), el('td', 'num', PT.fmt(r.dev, 'int')),
         el('td', 'num b ' + (r.env - r.dev > 0 ? 'pt-bad' : 'pt-good'), PT.fmt(r.env - r.dev, 'int')), el('td', 'num ' + corPct(p), p == null ? '—' : PT.fmt(p, 'pct0')),
-        el('td', 'sd-st ' + st[1], st[0]), el('td', '', r.ult ? r.ult.split('-').reverse().join('/') : ''), el('td', 'num', String(r.lanc || 0)));
+        stTd, el('td', '', r.ult ? r.ult.split('-').reverse().join('/') : ''), el('td', 'num', String(r.lanc || 0)));
       b.append(tr);
     });
     tb.append(b);
@@ -123,7 +131,7 @@
   }
 
   dash.draw('sacas-painel', (box) => {
-    const S = (window.PORTAL_SACAS || []).filter((r) => DCS.includes(r.dc));
+    const S = (window.PORTAL_SACAS || []).filter((r) => DCS.includes(r.dc) && !ehDSpropria(r));
     if (!S.length) { box.replaceChildren(el('p', 'pt-note', dash.data('diario').status === 'ok' ? 'Sem dados das sacas.' : 'Carregando…')); return; }
     const semanas = [...new Set(S.filter((r) => r.env > 0).map((r) => r.ini))].sort().reverse();
     // padrão: a semana de envio cuja janela de devolução está em andamento (a anterior à última)
