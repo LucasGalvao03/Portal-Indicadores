@@ -49,6 +49,13 @@
     'Sem Mov +14 Dias': '超14天无更新',
     'Sem Mov +30 Dias': '超30天无更新',
     'Pedidos sem movimentação (sem rastreio) por DC': '各DC 无物流更新订单',
+    'Erro de Triagem': '分拣错误',
+    'Erros de triagem por DC': '各DC 分拣错误',
+    'Total de erros': '分拣错误总数',
+    'Dia anterior': '前一天',
+    'Evolução': '趋势',
+    'Taxa de erro': '错误率',
+    'Erros': '错误数',
   };
   async function traduzir(textos) {
     const unicos = [...new Set(textos.filter((t) => t && String(t).trim()))];

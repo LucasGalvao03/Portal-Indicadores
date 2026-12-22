@@ -169,4 +169,95 @@
     corpo.append(ind, dcs);
     box.replaceChildren(ctl, corpo);
   });
+
+  // ---- Postar: Relatório de Erros de Triagem (bilíngue ZH-PT) ABAIXO dos prints + PDF Mini + Base ----
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function janelaErro(E, R) {
+    const datas = [...new Set([...E.map((r) => r.data), ...R.map((r) => r.data)])].sort();
+    const selDom = document.querySelector('#erro select.dash-select');
+    const dia = (selDom && /^\d{4}-\d{2}-\d{2}$/.test(selDom.value)) ? selDom.value : (datas.length ? datas[datas.length - 1] : null);
+    if (!dia) return null;
+    const chips = [...document.querySelectorAll('#erro .per-chip input[type=checkbox]:checked')]
+      .map((c) => { const p = c.closest('.per-chip'), s = p && p.querySelector('span'); return (s ? s.textContent : '').trim(); })
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t)).map((t) => { const [d, m, y] = t.split('/'); return `${y}-${m}-${d}`; }).sort();
+    if (chips.length) return {de: chips[0], ate: chips[chips.length - 1]};
+    const press = [...document.querySelectorAll('#erro .pt-seg button[aria-pressed="true"]')].map((b) => b.textContent.trim());
+    const ds = [...document.querySelectorAll('#erro input[type=date]')].map((i) => i.value).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
+    if (press.some((t) => /intervalo/i.test(t)) && ds.length >= 2) return {de: ds[0], ate: ds[ds.length - 1]};
+    if (press.some((t) => /semana/i.test(t))) return {de: terca(dia), ate: dia};
+    return {de: dia, ate: dia};
+  }
+  function calcErro() {
+    const D = window.PORTAL_ERRO; if (!D) return null;
+    const E = D.erros.filter((r) => DCS.includes(r.dc)), R = D.receb.filter((r) => DCS.includes(r.dc));
+    const w = janelaErro(E, R); if (!w) return null;
+    const {de, ate} = w;
+    const cobre = (d) => d >= de && d <= ate;
+    const n = de === ate ? 1 : Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1;
+    const antDe = soma(de, -n), antAte = soma(ate, -n);
+    const cobreAnt = (d) => d >= antDe && d <= antAte;
+    const total = somaErros(E, cobre), totalAnt = somaErros(E, cobreAnt), evol = total - totalAnt;
+    const rec = somaReceb(R, cobre), rate = rec ? total / rec : 0;
+    const porDc = DCS.map((dc) => { const er = somaErros(E, cobre, dc), rc = somaReceb(R, cobre, dc); return {dc, erros: er, rate: rc ? er / rc : 0}; });
+    const dataRot = de === ate ? PT.dData(ate) : `${PT.dData(de)} a ${PT.dData(ate)}`;
+    return {de, ate, dataRot, total, totalAnt, evol, rate, porDc};
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.erro = {
+    textoDepois: true,
+    comBase: true, // Erro de Triagem anexa a base JUNTO com o PDF Mini
+    titulo: () => { const c = calcErro(); return `Erro de Triagem${c ? ' · ' + c.dataRot : ''}`; },
+    resumo: () => {
+      const c = calcErro(); if (!c) return ['Sem dados do Erro de Triagem.'];
+      const seta = c.evol > 0 ? '▲' : c.evol < 0 ? '▼' : '=', sinal = c.evol > 0 ? '+' : c.evol < 0 ? '-' : '';
+      const rateLinha = c.porDc.map((d) => `${d.dc}: ${PT.fmt(d.rate, 'pct2')}`).join('   |   ');
+      const errosLinha = c.porDc.map((d) => `${d.dc}: ${PT.fmt(d.erros, 'int')} erros`).join('   |   ');
+      const comErro = c.porDc.filter((d) => d.erros > 0).map((d) => `{{at:${d.dc}}}`);
+      const linhas = [
+        '分拣错误报告 - RELATÓRIO DE ERROS DE TRIAGEM',
+        '',
+        `日期 - Data: ${c.dataRot}`,
+        '',
+        `1. 分拣错误总数 - Total de erros de triagem: ${PT.fmt(c.total, 'int')}`,
+        '',
+        `2. 前一天分拣错误总数 - Total de erros de triagem dia anterior: ${PT.fmt(c.totalAnt, 'int')}`,
+        '',
+        `3. 分拣错误趋势 - Evolução de erros de triagem: ${seta} ${sinal}${PT.fmt(Math.abs(c.evol), 'int')}`,
+        '',
+        `4. 分拣错误率 - Taxa de erros de triagem (Rate): ${PT.fmt(c.rate, 'pct2')}`,
+        '',
+        rateLinha,
+        errosLinha,
+      ];
+      if (comErro.length) linhas.push('', comErro.join(' '));
+      linhas.push('', '{{atger:Jesse}} {{atger:Jansen}} {{atger:Sara}}');
+      return linhas;
+    },
+    anexos: async (imagens) => {
+      const c = calcErro(); if (!c) return [];
+      const seta = c.evol > 0 ? '▲' : c.evol < 0 ? '▼' : '=', sinal = c.evol > 0 ? '+' : c.evol < 0 ? '-' : '';
+      const dcs = [
+        {dc: 'Nordeste II', resp: null, linhas: [
+          {rot: 'Total de erros', val: PT.fmt(c.total, 'int')},
+          {rot: 'Dia anterior', val: PT.fmt(c.totalAnt, 'int')},
+          {rot: 'Evolução', val: `${seta} ${sinal}${PT.fmt(Math.abs(c.evol), 'int')}`},
+          {rot: 'Taxa de erro', val: PT.fmt(c.rate, 'pct2')},
+        ]},
+        ...c.porDc.map((d) => ({dc: d.dc, resp: RESP[d.dc], linhas: [
+          {rot: 'Erros', val: PT.fmt(d.erros, 'int')},
+          {rot: 'Taxa de erro', val: PT.fmt(d.rate, 'pct2')},
+        ]})),
+      ];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Erro de Triagem',
+        descricao: 'Erros de triagem por DC',
+        periodo: c.dataRot,
+        dcs, extras: [],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `Erro_Triagem_${String(c.ate).replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();
