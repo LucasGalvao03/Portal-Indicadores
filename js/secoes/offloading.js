@@ -401,6 +401,7 @@
       if (!blocos.length) return ['Sem dados de consolidação para o período.'];
       const linhas = [];
       blocos.forEach((b, i) => { if (i) linhas.push(''); linhas.push(...b); });
+      linhas.push('', 'Qualquer dúvida, estou à disposição!', '', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
       return linhas;
     },
   };
