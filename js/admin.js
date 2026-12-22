@@ -11,6 +11,30 @@
   try { D = await window.portalApi('admin', {metodo: 'GET'}); } catch (e) { return; } // não é admin
   if (!D) return;
 
+  // ----- Modo Apresentação (só o admin vê): congela animações/enfeites p/ a transmissão de tela ficar estável -----
+  (() => {
+    const foot = document.querySelector('.pt-side-foot') || document.querySelector('.pt') || document.body;
+    const salva = (v) => { try { localStorage.setItem('portal_apresentacao', v); } catch (e) { /* nada */ } };
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'modo-apres';
+    const dot = document.createElement('span'); dot.className = 'ma-dot';
+    const txt = document.createElement('span');
+    const pinta = () => {
+      const on = document.body.classList.contains('apresentacao');
+      txt.textContent = on ? '🎥 Apresentação: LIGADO' : '🎥 Modo Apresentação';
+      b.title = on ? 'Clique para voltar ao normal (com enfeites)' : 'Congela animações e enfeites para a transmissão de tela não parecer travada';
+    };
+    b.append(dot, txt); pinta();
+    b.addEventListener('click', () => {
+      if (!document.body.classList.contains('apresentacao')) { // LIGAR: aplica na hora (sem recarregar), fica suave de imediato
+        document.body.classList.add('apresentacao'); salva('1'); pinta();
+      } else { // DESLIGAR: recarrega pra restaurar os enfeites limpos
+        salva('0'); document.body.classList.remove('apresentacao'); location.reload();
+      }
+    });
+    foot.append(b);
+  })();
+
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const p2 = (n) => String(n).padStart(2, '0');
   const dt = (iso) => { if (!iso) return '—'; const d = new Date(iso); return isNaN(d) ? '—' : `${p2(d.getDate())}/${p2(d.getMonth() + 1)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };

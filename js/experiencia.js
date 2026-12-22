@@ -6,7 +6,9 @@
   const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } };
   const le = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const raiz = () => document.querySelector('.pt') || document.body;
-  const semMovimento = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const semMovimento = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('apresentacao');
+  // Modo Apresentação (só o admin liga pelo botão): congela animações/enfeites p/ a transmissão de tela ficar estável
+  if (le('portal_apresentacao') === '1') document.body.classList.add('apresentacao');
 
   // ---------- avisos (toasts) ----------
   let pilha;
@@ -448,8 +450,7 @@
     if (!document.querySelector('.natal-fita')) document.body.append(el('div', 'natal-fita'));
     const reg = document.querySelector('.pt-reg');
     if (reg && !reg.querySelector('.natal-arvore')) reg.append(el('span', 'natal-arvore', '🎄'));
-    const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduz || document.querySelector('.neve-site')) return;
+    if (semMovimento() || document.querySelector('.neve-site')) return;
     const neve = el('div', 'neve-site'), flocos = ['❄', '❅', '•', '✦'];
     for (let i = 0; i < 26; i++) {
       const f = el('span', 'floco-site', flocos[i % 4]);
@@ -473,6 +474,7 @@
     document.body.append(t);
   }
   function voaTreno() {
+    if (semMovimento()) return;
     const t = document.querySelector('.treno'); if (!t) return;
     const vars = ['voa-r', 'voa-l', 'voa-dd', 'voa-du', 'voa-ld', 'voa-lu'];
     const v = vars[Math.floor(Math.random() * vars.length)];
@@ -498,6 +500,7 @@
   }
   let noelN = 0;
   function noelAparece() {
+    if (semMovimento()) return;
     noelN++;
     if (noelN % 2 === 1) {              // ímpar: rapel descendo do topo (cantos alternados)
       const r = document.querySelector('.rappel'); if (!r) return;
@@ -522,8 +525,7 @@
     if (!document.querySelector('.an-fita')) document.body.append(el('div', 'an-fita'));
     const reg = document.querySelector('.pt-reg');
     if (reg && !reg.querySelector('.an-tag')) reg.append(el('span', 'an-tag', '✨ 2027'));
-    const reduz = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduz) return;
+    if (semMovimento()) return;
     if (!document.querySelector('.an-confete')) {
       const cf = el('div', 'an-confete'), ch = ['✦', '•', '✧', '★', '·'];
       for (let i = 0; i < 28; i++) {
@@ -546,6 +548,7 @@
     setTimeout(() => { apareceFaixaAN(); setInterval(apareceFaixaAN, 40000); }, 8000);
   }
   function soltaFogo() {
+    if (semMovimento()) return;
     const n = 12, cores = ['#FFD966', '#FFC000', '#ffffff', '#9ec5ff'];
     const b = el('div', 'fogo');
     b.style.left = (10 + Math.random() * 78) + '%';

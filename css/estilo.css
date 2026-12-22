@@ -1230,3 +1230,31 @@ body.modo-tv .postar-btn { display: none !important; }
 #semanal .pt-pill { font-size: 12.5px; }
 #semanal .rs-tbl td.rs-ev.rs-melhor { color: var(--color-ok); }
 #semanal .rs-tbl td.rs-ev.rs-pior { color: var(--color-bad); }
+
+/* ===== Modo Apresentação (só admin): congela animações e esconde enfeites,
+   pra transmissão de tela (Meet/Teams/Lark) ficar estável e não parecer travada ===== */
+body.apresentacao *, body.apresentacao *::before, body.apresentacao *::after {
+  animation: none !important;
+  transition: none !important;
+}
+body.apresentacao .neve-site,
+body.apresentacao .treno,
+body.apresentacao .rappel,
+body.apresentacao .espia,
+body.apresentacao .an-confete,
+body.apresentacao .an-fita,
+body.apresentacao .an-tag,
+body.apresentacao .an-faixa,
+body.apresentacao .confete,
+body.apresentacao .fogo,
+body.apresentacao .natal-fita,
+body.apresentacao .natal-arvore,
+body.apresentacao .hero-truck,
+body.apresentacao .cen-pac { display: none !important; }
+
+/* botão do modo (rodapé da barra lateral — só o admin recebe) */
+.modo-apres { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px; padding: 9px 12px; margin-top: 8px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); transition: border-color .15s, background .15s; }
+.modo-apres:hover { border-color: var(--imile-azul); }
+.modo-apres .ma-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--color-fg-muted); }
+body.apresentacao .modo-apres { background: var(--imile-ouro); color: #001A5E; border-color: var(--imile-ouro); }
+body.apresentacao .modo-apres .ma-dot { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.25); }
