@@ -28,11 +28,31 @@
     if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
     return new Promise((ok, er) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; s.onload = () => ok(window.jspdf.jsPDF); s.onerror = () => er(new Error('não carregou o jsPDF')); document.head.append(s); });
   }
+  // glossário: rótulos fixos com tradução curada (o tradutor do Feishu erra nos termos técnicos); o resto vai pro tradutor
+  const GLOSS = {
+    'Taxa de Consolidação': '集包率',
+    'No Scan': '无扫描',
+    'Total recebido': '总接收',
+    'Consolidado': '已集包',
+    'Consolidado x Recebido': '集包/接收',
+    'Período anterior': '上一周期',
+    'Volume Total': '总接收量',
+    'Sem Registro': '无登记',
+    'Taxa % da semana': '本周比率',
+    'OffLoading / ConsolidateBag — Recebido x Consolidado por DC': '各DC 接收 x 集包',
+    'Recebido na DS sem registro de expedição do DC': 'DS已接收但DC无出库扫描登记',
+    'Qualquer dúvida, estou à disposição!': '如有疑问，随时联系！',
+    'Solicito o reforço no alinhamento dos DCs para reduzirmos esta taxa nos próximos turnos.': '请各DC加强协同，在后续班次中降低该比率。',
+  };
   async function traduzir(textos) {
     const unicos = [...new Set(textos.filter((t) => t && String(t).trim()))];
-    if (!unicos.length) return new Map();
-    try { const j = await window.portalApi('traduzir_lista', {metodo: 'POST', corpo: {textos: unicos}}); return new Map(unicos.map((t, i) => [t, (j.textos || [])[i] || t])); }
-    catch (e) { console.warn('tradução mini-pdf:', e); return new Map(); }
+    const m = new Map();
+    const faltam = unicos.filter((t) => { if (GLOSS[t]) { m.set(t, GLOSS[t]); return false; } return true; });
+    if (faltam.length) {
+      try { const j = await window.portalApi('traduzir_lista', {metodo: 'POST', corpo: {textos: faltam}}); faltam.forEach((t, i) => m.set(t, (j.textos || [])[i] || t)); }
+      catch (e) { console.warn('tradução mini-pdf:', e); faltam.forEach((t) => m.set(t, t)); }
+    }
+    return m;
   }
 
   async function gerar(opts) {
