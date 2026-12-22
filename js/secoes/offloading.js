@@ -348,4 +348,58 @@
     marcaMeta(top.children[2], d0.taxa, top.children[2].querySelector('.off-top-h'));
     box.replaceChildren(ctl, top, ...DCS.map((dc) => painel(rows, dc, dia, mesIni, horas)));
   });
+
+  // ---- Postar: título "Taxa de Consolidação" + resumo por DC ABAIXO dos prints (com @menção do responsável) ----
+  const datasOff = () => { const g = dash.data('off_todos'); return (g && g.status === 'ok') ? [...new Set(g.data.filter((r) => r.recebido_off > 0 || r.consolidado > 0).map((r) => r.data))].sort() : []; };
+  const diasPostar = (datas) => {
+    const chips = [...document.querySelectorAll('#offloading .per-chip input[type=checkbox]:checked')]
+      .map((c) => { const p = c.closest('.per-chip'), s = p && p.querySelector('span'); return (s ? s.textContent : '').trim(); })
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t)).map((t) => { const [d, m, y] = t.split('/'); return `${y}-${m}-${d}`; });
+    if (chips.length) return [...new Set(chips)].sort();
+    const selDom = document.querySelector('#offloading select.dash-select');
+    if (selDom && /^\d{4}-\d{2}-\d{2}$/.test(selDom.value)) return [selDom.value];
+    return datas.length ? [datas[datas.length - 1]] : [];
+  };
+  const somaSet = (rows, set, dc) => { let rec = 0, con = 0; for (const r of rows) if (set.has(r.data) && r.dc === dc) { rec += r.recebido_off || 0; con += r.consolidado || 0; } return {rec, con, taxa: rec ? con / rec : null}; };
+  function blocoDC(rows, dc, dias) {
+    const atual = somaSet(rows, new Set(dias), dc);
+    if (atual.rec <= 0 && atual.con <= 0) return null; // DC sem dados no período: não entra
+    const de = dias[0], len = dias.length;
+    const ant = total(rows, soma(de, -len), soma(de, -1), dc); // mesmo nº de dias imediatamente antes
+    let varTxt = '';
+    if (atual.taxa != null && ant.taxa != null) {
+      const dpp = (atual.taxa - ant.taxa) * 100;
+      const seta = dpp > 0 ? '▲' : dpp < 0 ? '▼' : '=';
+      const sinal = dpp > 0 ? '+' : dpp < 0 ? '-' : '';
+      varTxt = `   ${seta} ${sinal}${PT.fmt(Math.abs(dpp), 'dec1')} pp`;
+    }
+    return [
+      `**${dc}**`,
+      `• Total recebido: **${PT.fmt(atual.rec, 'int')}**`,
+      `• Consolidado: **${PT.fmt(atual.con, 'int')}**`,
+      `• Consolidado x Recebido: **${atual.taxa != null ? PT.fmt(atual.taxa, 'pct2') : '—'}**`,
+      ant.taxa != null ? `🔁 Período anterior: **${PT.fmt(ant.taxa, 'pct2')}**${varTxt}` : '🔁 Período anterior: sem dados',
+      `{{at:${dc}}}`,
+    ];
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.offloading = {
+    textoDepois: true,
+    titulo: () => {
+      const dias = diasPostar(datasOff());
+      const rot = dias.length > 1 ? `${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : (dias[0] ? PT.dDataAno(dias[0]) : '');
+      return `Taxa de Consolidação${rot ? ' · ' + rot : ''}`;
+    },
+    resumo: () => {
+      const g = dash.data('off_todos');
+      if (!g || g.status !== 'ok') return ['Sem dados de consolidação.'];
+      const rows = g.data, dias = diasPostar(datasOff());
+      if (!dias.length) return ['Sem dados de consolidação.'];
+      const blocos = DCS.map((dc) => blocoDC(rows, dc, dias)).filter(Boolean);
+      if (!blocos.length) return ['Sem dados de consolidação para o período.'];
+      const linhas = [];
+      blocos.forEach((b, i) => { if (i) linhas.push(''); linhas.push(...b); });
+      return linhas;
+    },
+  };
 })();

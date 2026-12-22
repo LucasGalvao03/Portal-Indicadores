@@ -9,7 +9,7 @@
     semanal: 'Resumo Semanal de Indicadores',
     aovivo: 'Ao vivo — Recebimento',
     expedicao: 'Ao vivo — Expedição',
-    offloading: 'OffLoading / ConsolidateBag',
+    offloading: 'Taxa de Consolidação',
     noscan: 'No Scan',
     notracking: 'No Tracking',
     erro: 'Erro de Triagem',
@@ -164,6 +164,7 @@
         imagens, arquivo: arquivo ? {nome: arquivo.nome, b64: arquivo.b64} : null,
         arquivos: anexos ? anexos.map((f) => ({nome: f.nome, b64: f.b64})) : undefined,
         ranking: gancho && gancho.ranking ? gancho.ranking() : undefined, // dados do ranking: o texto (com @menções reais) é montado no servidor
+        textoDepois: gancho && gancho.textoDepois ? true : undefined, // texto DEPOIS dos prints (ex.: resumo por DC do OffLoading)
         grupos: grupos.length ? grupos : undefined, // grupos escolhidos (vazio = grupo padrão do servidor)
       }});
       btn.textContent = '✅ Postado!';
