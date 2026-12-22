@@ -176,4 +176,68 @@
     box.replaceChildren(ctl, info, top, el('h3', 'lo-sec', `Por DC — ${br(de)} a ${br(ate)}`), porDc, ev, ms, ult);
     requestAnimationFrame(() => linhaSemanal(gl, semanas, S));
   });
+
+  // ---- Postar: Lost / Extravio por DC (só com dados) ABAIXO do print · PDF Mini (sem base) ----
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function janelaLost(R) {
+    const datas = [...new Set(R.map((r) => r.data))].sort();
+    const ultima = datas.length ? datas[datas.length - 1] : null;
+    if (!ultima) return null;
+    const ds = [...document.querySelectorAll('#lost input[type=date]')].map((i) => i.value).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
+    if (ds.length >= 2) return {de: ds[0], ate: ds[ds.length - 1]};
+    if (ds.length === 1) return {de: ds[0], ate: ultima};
+    return {de: window.PORTAL_MES.ini(ultima), ate: ultima};
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.lost = {
+    textoDepois: true,
+    titulo: () => { const L = window.PORTAL_LOST; const w = L ? janelaLost(L.resumo.filter((r) => DCS.includes(r.dc))) : null; return `Lost / Extravio${w ? ' · ' + PT.dData(w.de) + ' a ' + PT.dDataAno(w.ate) : ''}`; },
+    resumo: () => {
+      const L = window.PORTAL_LOST; if (!L) return ['Sem dados do Lost.'];
+      const R = L.resumo.filter((r) => DCS.includes(r.dc));
+      const w = janelaLost(R); if (!w) return ['Sem dados do Lost.'];
+      const {de, ate} = w, per = `${PT.dData(de)} a ${PT.dDataAno(ate)}`;
+      const total = qtd(cnt(R, de, ate));
+      const linhas = [];
+      let algum = false;
+      DCS.forEach((dc) => {
+        const rows = cnt(R, de, ate, dc), n = qtd(rows), v = val(rows);
+        if (!n) return;
+        if (algum) linhas.push('');
+        algum = true;
+        linhas.push(
+          `📦 **Lost / Extravio – ${dc} | ${per}**`,
+          `• Pacotes Lost: **${PT.fmt(n, 'int')}**`,
+          `• Valor declarado: **${PT.fmt(v, 'brl')}**`,
+          `• Participação no Nordeste II: **${PT.fmt(total ? n / total : 0, 'pct2')}**`,
+          `{{at:${dc}}}`,
+        );
+      });
+      if (!algum) return ['Sem extravios no período.'];
+      linhas.push('', 'Qualquer dúvida, estou à disposição!', '', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
+      return linhas;
+    },
+    anexos: async (imagens) => {
+      const L = window.PORTAL_LOST; if (!L) return [];
+      const R = L.resumo.filter((r) => DCS.includes(r.dc));
+      const w = janelaLost(R); if (!w) return [];
+      const {de, ate} = w, per = `${PT.dData(de)} a ${PT.dDataAno(ate)}`, total = qtd(cnt(R, de, ate));
+      const dcs = DCS.map((dc) => { const rows = cnt(R, de, ate, dc), n = qtd(rows), v = val(rows); if (!n) return null; return {dc, resp: RESP[dc], linhas: [
+        {rot: 'Pacotes Lost', val: PT.fmt(n, 'int')},
+        {rot: 'Valor declarado', val: PT.fmt(v, 'brl')},
+        {rot: 'Participação no Nordeste II', val: PT.fmt(total ? n / total : 0, 'pct2')},
+      ]}; }).filter(Boolean);
+      if (!dcs.length) return [];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Lost / Extravio',
+        descricao: 'Pacotes extraviados por DC',
+        periodo: per,
+        dcs, extras: ['Qualquer dúvida, estou à disposição!'],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `Lost_${String(ate).replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();

@@ -164,4 +164,56 @@
     const info = el('p', 'pd-info', `Envio: ${envio}  →  Janela de devolução: ${dm(jIni)} a ${dm(jFim)}${sit}  ·  Último lançamento: ${ult ? dm(ult) : '—'}`);
     box.replaceChildren(ctl, info, visao === 'detalhe' ? detalhe(S, P) : painel(S, ini, P));
   });
+
+  // ---- Postar: Controle de Sacas (semana em janela de devolução) · @Todos + gerentes · PDF Mini (sem base) ----
+  const aggSac = (rows) => { const env = d3.sum(rows, (r) => r.env || 0), dev = d3.sum(rows, (r) => r.dev || 0); return {env, dev, saldo: env - dev, pct: env ? dev / env : null}; };
+  function dadosSacas() {
+    const S = (window.PORTAL_SACAS || []).filter((r) => DCS.includes(r.dc) && !ehDSpropria(r));
+    if (!S.length) return null;
+    const semanas = [...new Set(S.filter((r) => r.env > 0).map((r) => r.ini))].sort().reverse();
+    if (!semanas.length) return null;
+    const ini = semanas[0]; // semana atual (envio mais recente)
+    const porDc = DCS.map((dc) => ({dc, ...aggSac(S.filter((r) => r.ini === ini && r.dc === dc))})).filter((d) => d.env > 0);
+    const ne2 = aggSac(S.filter((r) => r.ini === ini));
+    return {ini, rot: `${dm(ini)} a ${dm(soma(ini, 6))}`, porDc, ne2};
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.sacas = {
+    textoDepois: true,
+    titulo: () => { const d = dadosSacas(); return `Controle de Sacas${d ? ' · Semana ' + d.rot : ''}`; },
+    resumo: () => {
+      const d = dadosSacas(); if (!d || !d.porDc.length) return ['Sem dados de Controle de Sacas.'];
+      const linhas = [`📦 **Controle de Sacas · Semana ${d.rot}**`, '', '<at id=all></at>', '',
+        '**Nordeste II**',
+        `• Enviadas: **${PT.fmt(d.ne2.env, 'int')}**  |  Devolvidas: **${PT.fmt(d.ne2.dev, 'int')}**`,
+        `• % Devolução: **${d.ne2.pct != null ? PT.fmt(d.ne2.pct, 'pct2') : '—'}**  |  Saldo a devolver: **${PT.fmt(d.ne2.saldo, 'int')}**`];
+      d.porDc.forEach((x) => linhas.push('',
+        `**${x.dc}**`,
+        `• Enviadas: ${PT.fmt(x.env, 'int')}  |  Devolvidas: ${PT.fmt(x.dev, 'int')}`,
+        `• % Devolução: ${x.pct != null ? PT.fmt(x.pct, 'pct2') : '—'}  |  Saldo: ${PT.fmt(x.saldo, 'int')}`,
+      ));
+      linhas.push('', '{{atger:Jesse}} {{atger:Jansen}} {{atger:Sara}}');
+      return linhas;
+    },
+    anexos: async (imagens) => {
+      const d = dadosSacas(); if (!d || !d.porDc.length) return [];
+      const bloco = (dc, a) => ({dc, resp: null, linhas: [
+        {rot: 'Enviadas', val: PT.fmt(a.env, 'int')},
+        {rot: 'Devolvidas', val: PT.fmt(a.dev, 'int')},
+        {rot: '% Devolução', val: a.pct != null ? PT.fmt(a.pct, 'pct2') : '—'},
+        {rot: 'Saldo a devolver', val: PT.fmt(a.saldo, 'int')},
+      ]});
+      const dcs = [bloco('Nordeste II', d.ne2), ...d.porDc.map((x) => bloco(x.dc, x))];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Controle de Sacas',
+        descricao: 'Sacas enviadas x devolvidas por DC',
+        periodo: `Semana ${d.rot}`,
+        dcs, extras: [],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `Controle_Sacas_${String(d.ini).replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();

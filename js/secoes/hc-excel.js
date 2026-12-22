@@ -205,4 +205,53 @@
     box.replaceChildren(ctl, cards, topo);
     requestAnimationFrame(() => barras(g, porDc.map((r) => ({dc: r.dc, v: r.prod, meta: metaDe(r.dc)[0]}))));
   });
+
+  // ---- Postar: Eficiência HC (semana atual) · @ cada DC · PDF Mini (sem base) ----
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function dadosHC() {
+    const H = window.PORTAL_HC; if (!H) return null;
+    const datas = [...new Set(H.filter((r) => r.volume_hc > 0).map((r) => r.data))].sort();
+    if (!datas.length) return null;
+    const ultima = datas[datas.length - 1], de = terca(ultima), ate = ultima; // sempre a semana atual (terça → última)
+    const cobre = (d) => d >= de && d <= ate;
+    const porDc = DCS.map((dc) => ({dc, ...resumo(H, cobre, dc)})).filter((x) => x.vol > 0);
+    const ne2 = resumo(H, cobre);
+    return {de, ate, rot: `${PT.dData(de)} a ${PT.dData(ate)}`, porDc, ne2};
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.eficiencia = {
+    textoDepois: true,
+    titulo: () => { const d = dadosHC(); return `Eficiência HC${d ? ' · Semana ' + d.rot : ''}`; },
+    resumo: () => {
+      const d = dadosHC(); if (!d || !d.porDc.length) return ['Sem dados da Eficiência HC.'];
+      const linhas = [`👥 **Eficiência HC · Semana ${d.rot}**`, '',
+        '**Nordeste II**',
+        `• Volume: **${PT.fmt(d.ne2.vol, 'int')}**  |  Pessoas: **${PT.fmt(d.ne2.pes, 'int')}**`,
+        `• Produtividade: **${PT.fmt(d.ne2.prod, 'dec1')}** pac/pessoa`];
+      d.porDc.forEach((x) => linhas.push('',
+        `**${x.dc}** {{at:${x.dc}}}`,
+        `• Volume: ${PT.fmt(x.vol, 'int')}  |  Pessoas: ${PT.fmt(x.pes, 'int')}`,
+        `• Produtividade: ${PT.fmt(x.prod, 'dec1')} pac/pessoa`,
+      ));
+      return linhas;
+    },
+    anexos: async (imagens) => {
+      const d = dadosHC(); if (!d || !d.porDc.length) return [];
+      const bloco = (dc, a, resp) => ({dc, resp: resp || null, linhas: [
+        {rot: 'Volume', val: PT.fmt(a.vol, 'int')},
+        {rot: 'Pessoas', val: PT.fmt(a.pes, 'int')},
+        {rot: 'Produtividade', val: `${PT.fmt(a.prod, 'dec1')} pac/pessoa`},
+      ]});
+      const dcs = [bloco('Nordeste II', d.ne2), ...d.porDc.map((x) => bloco(x.dc, x, RESP[x.dc]))];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Eficiência HC',
+        descricao: 'Produtividade por pessoa por DC',
+        periodo: `Semana ${d.rot}`,
+        dcs, extras: [], gerentes: [],
+        imagens: imagens || [],
+        nomeArquivo: `Eficiencia_HC_${String(d.ate).replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();

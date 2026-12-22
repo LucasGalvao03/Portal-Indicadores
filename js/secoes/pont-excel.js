@@ -193,4 +193,71 @@
     DCS.forEach((dc) => dcs.append(painelDC(C, dc, cobre, cobreAnt, de, ate)));
     box.replaceChildren(ctl, info, dcs);
   });
+
+  // ---- Postar: Expedição · Pontualidade por DC (só com dados) ABAIXO dos prints · PDF Mini (sem base) ----
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function janelaPont(C) {
+    const datas = [...new Set(C.rotas.map((r) => r.data))].sort();
+    const selDom = document.querySelector('#pontualidade select.dash-select');
+    const dia = (selDom && /^\d{4}-\d{2}-\d{2}$/.test(selDom.value)) ? selDom.value : (datas.length ? datas[datas.length - 1] : null);
+    if (!dia) return null;
+    const chips = [...document.querySelectorAll('#pontualidade .per-chip input[type=checkbox]:checked')]
+      .map((c) => { const p = c.closest('.per-chip'), s = p && p.querySelector('span'); return (s ? s.textContent : '').trim(); })
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t)).map((t) => { const [d, m, y] = t.split('/'); return `${y}-${m}-${d}`; }).sort();
+    if (chips.length) return {de: chips[0], ate: chips[chips.length - 1]};
+    const press = [...document.querySelectorAll('#pontualidade .pt-seg button[aria-pressed="true"]')].map((b) => b.textContent.trim());
+    const ds = [...document.querySelectorAll('#pontualidade input[type=date]')].map((i) => i.value).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
+    if (press.some((t) => /intervalo/i.test(t)) && ds.length >= 2) return {de: ds[0], ate: ds[ds.length - 1]};
+    if (press.some((t) => /m[êe]s/i.test(t))) return {de: window.PORTAL_MES.ini(dia), ate: dia};
+    if (press.some((t) => /semana/i.test(t))) return {de: terca(dia), ate: dia};
+    return {de: dia, ate: dia};
+  }
+  const rotPont = (de, ate) => (de === ate ? PT.dDataAno(ate) : `${PT.dData(de)} a ${PT.dDataAno(ate)}`);
+  const nDias = (de, ate) => (de === ate ? 1 : Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1);
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.pontualidade = {
+    textoDepois: true,
+    titulo: () => { const C = window.PORTAL_CARGA, w = C && C.rotas.length ? janelaPont(C) : null; return `Pontualidade de Transferência${w ? ' · ' + rotPont(w.de, w.ate) : ''}`; },
+    resumo: () => {
+      const C = window.PORTAL_CARGA;
+      if (!C || !C.rotas.length) return ['Sem dados da Pontualidade.'];
+      const w = janelaPont(C); if (!w) return ['Sem dados da Pontualidade.'];
+      const {de, ate} = w, cobre = (d) => d >= de && d <= ate, dd = nDias(de, ate);
+      const linhas = ['🚚 **Expedição · Pontualidade de Transferência**', '', `📅 ${rotPont(de, ate)}  (${dd} dia${dd > 1 ? 's' : ''})`];
+      let algum = false;
+      DCS.forEach((dc) => {
+        const a = doPeriodo(C, dc, cobre); if (!a.n) return;
+        algum = true;
+        linhas.push('',
+          `**${dc}** {{at:${dc}}}`,
+          `• Pacotes: **${PT.fmt(a.pac, 'int')}**  |  Sacas: ${PT.fmt(a.sac, 'int')}`,
+          `• Rotas: ${PT.fmt(a.n, 'int')}  |  Tempo médio/rota: ${hm(a.media)}`,
+          `• Expedição: ${hora(a.ini)} → ${hora(a.fim)} (${hm(a.ativos)})`,
+        );
+      });
+      return algum ? linhas : ['Sem expedição no período.'];
+    },
+    anexos: async (imagens) => {
+      const C = window.PORTAL_CARGA; if (!C || !C.rotas.length) return [];
+      const w = janelaPont(C); if (!w) return [];
+      const {de, ate} = w, cobre = (d) => d >= de && d <= ate, dd = nDias(de, ate);
+      const dcs = DCS.map((dc) => { const a = doPeriodo(C, dc, cobre); if (!a.n) return null; return {dc, resp: RESP[dc], linhas: [
+        {rot: 'Pacotes', val: PT.fmt(a.pac, 'int')},
+        {rot: 'Sacas', val: PT.fmt(a.sac, 'int')},
+        {rot: 'Rotas', val: PT.fmt(a.n, 'int')},
+        {rot: 'Tempo médio/rota', val: hm(a.media)},
+        {rot: 'Expedição', val: `${hora(a.ini)} → ${hora(a.fim)} (${hm(a.ativos)})`},
+      ]}; }).filter(Boolean);
+      if (!dcs.length) return [];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Pontualidade de Transferência',
+        descricao: 'Expedição por DC',
+        periodo: `${rotPont(de, ate)} (${dd} dia${dd > 1 ? 's' : ''})`,
+        dcs, extras: [], gerentes: [],
+        imagens: imagens || [],
+        nomeArquivo: `Pontualidade_${String(ate).replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();
