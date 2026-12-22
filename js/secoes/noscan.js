@@ -157,4 +157,57 @@
     box.replaceChildren(ctl, top, dcs, card);
     requestAnimationFrame(() => barrasDS(gb, ns, cobre));
   });
+
+  // ---- Postar: resumo por DC ABAIXO do print (Total recebido/Sem registro/% + período anterior + @responsável) ----
+  const datasNS = () => { const ns = window.PORTAL_NOSCAN; return ns ? [...new Set(ns.filter((r) => r.rec > 0).map((r) => r.data))].sort() : []; };
+  const diasPostar = (datas) => {
+    const chips = [...document.querySelectorAll('#noscan .per-chip input[type=checkbox]:checked')]
+      .map((c) => { const p = c.closest('.per-chip'), s = p && p.querySelector('span'); return (s ? s.textContent : '').trim(); })
+      .filter((t) => /^\d{2}\/\d{2}\/\d{4}$/.test(t)).map((t) => { const [d, m, y] = t.split('/'); return `${y}-${m}-${d}`; });
+    if (chips.length) return [...new Set(chips)].sort();
+    const selDom = document.querySelector('#noscan select.dash-select');
+    const dia = (selDom && /^\d{4}-\d{2}-\d{2}$/.test(selDom.value)) ? selDom.value : (datas.length ? datas[datas.length - 1] : null);
+    if (!dia) return [];
+    const press = [...document.querySelectorAll('#noscan .pt-seg button[aria-pressed="true"]')].map((b) => b.textContent.trim());
+    if (press.some((t) => /semana/i.test(t))) { const out = []; for (let d = terca(dia); d <= dia; d = soma(d, 1)) out.push(d); return out; } // Semana até o dia
+    const ds = [...document.querySelectorAll('#noscan input[type=date]')].map((i) => i.value).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
+    if (press.some((t) => /intervalo/i.test(t)) && ds.length >= 2) { const out = []; for (let d = ds[0]; d <= ds[ds.length - 1]; d = soma(d, 1)) out.push(d); return out; } // Intervalo De/Até
+    return [dia]; // Só o dia
+  };
+  const somaSet = (ns, set, dc) => { let rec = 0, sem = 0; for (const r of ns) if (set.has(r.data) && r.dc === dc) { rec += r.rec; sem += r.sem; } return {rec, sem, taxa: rec ? sem / rec : null}; };
+  const ddmmaa = (iso) => { const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0].slice(2)}`; };
+  function blocoDC(ns, dc, dias) {
+    const t = somaSet(ns, new Set(dias), dc);
+    if (t.rec <= 0 && t.sem <= 0) return null; // DC sem dados no período
+    const pct = t.taxa != null ? PT.fmt(t.taxa, 'pct2') : '—';
+    return [
+      `Dados **${dc}**`,
+      `Volume Total: **${PT.fmt(t.rec, 'int')}** | Sem Registro: **${PT.fmt(t.sem, 'int')}** (${pct})`,
+      '',
+      `{{at:${dc}}}`,
+    ];
+  }
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.noscan = {
+    textoDepois: true,
+    titulo: () => {
+      const dias = diasPostar(datasNS());
+      const rot = dias.length > 1 ? `${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : (dias[0] ? PT.dDataAno(dias[0]) : '');
+      return `No Scan${rot ? ' · ' + rot : ''}`;
+    },
+    resumo: () => {
+      const ns = window.PORTAL_NOSCAN;
+      if (!ns || !ns.length) return ['Sem dados de No Scan.'];
+      const dias = diasPostar(datasNS());
+      if (!dias.length) return ['Sem dados de No Scan.'];
+      const blocos = DCS.map((dc) => blocoDC(ns, dc, dias)).filter(Boolean);
+      if (!blocos.length) return ['Sem dados de No Scan para o período.'];
+      const quando = dias.length > 1 ? `do período ${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : `do dia ${ddmmaa(dias[0])}`;
+      const linhas = [`Relatório No Scan — Recebido na DS sem registro de expedição do DC ${quando}`, ''];
+      blocos.forEach((b, i) => { if (i) linhas.push(''); linhas.push(...b); });
+      linhas.push('', 'Solicito o reforço no alinhamento dos DCs para reduzirmos esta taxa nos próximos turnos.',
+        '', 'Qualquer dúvida, estou à disposição!', '', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
+      return linhas;
+    },
+  };
 })();
