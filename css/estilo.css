@@ -1285,3 +1285,14 @@ body.apresentacao .modo-apres .ma-dot { background: #1f9d55; box-shadow: 0 0 0 3
 .avs-ia:disabled { opacity: .6; cursor: default; }
 .avs-undo { border-color: var(--color-border-line); background: var(--color-panel); }
 .avs-ia-msg { font-size: 12.5px; color: var(--color-fg-muted); }
+.avs-at-row { position: relative; display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; flex-wrap: wrap; }
+.avs-at-lb { font-size: 12.5px; font-weight: 700; color: var(--color-fg-muted); }
+.avs-at { font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; border-radius: 8px; padding: 6px 11px; border: 1px solid var(--imile-azul); background: color-mix(in srgb, var(--imile-azul) 12%, transparent); color: var(--color-fg); }
+.avs-at:hover { background: color-mix(in srgb, var(--imile-azul) 24%, transparent); }
+.avs-at-msg { font-size: 12.5px; color: var(--color-fg-muted); }
+.avs-pp { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: min(300px, 92%); max-height: 260px; overflow: auto; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, .4); padding: 8px; }
+.avs-pp-busca { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 7px 9px; margin-bottom: 7px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-bg); color: var(--color-fg); }
+.avs-pp-lista { display: flex; flex-direction: column; gap: 3px; }
+.avs-pp-it { text-align: left; font: inherit; font-size: 13.5px; cursor: pointer; border: 1px solid transparent; border-radius: 7px; padding: 7px 9px; background: transparent; color: var(--color-fg); }
+.avs-pp-it:hover { border-color: var(--imile-azul); background: color-mix(in srgb, var(--imile-azul) 10%, transparent); }
+.avs-pp-vazio { font-size: 13px; color: var(--color-fg-muted); padding: 6px 4px; }
