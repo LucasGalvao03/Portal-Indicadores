@@ -13,6 +13,26 @@
     box.append(el('h3', 'avs-h', '📢 Enviar aviso pro grupo'));
     const ta = el('textarea', 'avs-txt'); ta.placeholder = 'Digite ou cole o aviso aqui…'; ta.rows = 7;
     box.append(ta);
+    // IA: corrige e estrutura o texto (com desfazer)
+    const iaRow = el('div', 'avs-ia-row');
+    const bIA = el('button', 'avs-ia', '✨ Melhorar texto'); bIA.type = 'button';
+    bIA.title = 'A IA corrige os erros e organiza o aviso; você confere antes de enviar';
+    const bUndo = el('button', 'avs-ia avs-undo', '↩ Desfazer'); bUndo.type = 'button'; bUndo.style.display = 'none';
+    const iaMsg = el('span', 'avs-ia-msg', '');
+    iaRow.append(bIA, bUndo, iaMsg); box.append(iaRow);
+    let original = null;
+    bIA.addEventListener('click', async () => {
+      const texto = ta.value.trim();
+      if (!texto) { iaMsg.textContent = 'Escreva algo primeiro.'; ta.focus(); return; }
+      bIA.disabled = true; iaMsg.textContent = 'Melhorando…';
+      try {
+        const r = await window.portalApi('polir', {metodo: 'POST', corpo: {texto}});
+        if (r && r.texto) { original = ta.value; ta.value = r.texto; bUndo.style.display = ''; iaMsg.textContent = '✅ Revisado — confira antes de enviar'; }
+        else iaMsg.textContent = 'A IA não respondeu.';
+      } catch (e) { console.error('polir:', e); iaMsg.textContent = '⚠ Erro na IA — ver console.'; }
+      finally { bIA.disabled = false; }
+    });
+    bUndo.addEventListener('click', () => { if (original != null) { ta.value = original; bUndo.style.display = 'none'; iaMsg.textContent = ''; ta.focus(); } });
     box.append(el('div', 'avs-sub', 'Enviar para:'));
     const lista = el('div', 'avs-grupos'); lista.textContent = 'Carregando grupos…';
     box.append(lista);
