@@ -384,6 +384,23 @@
       `{{at:${dc}}}`,
     ];
   }
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function dcsPdf(rows, dias) {
+    return DCS.map((dc) => {
+      const atual = somaSet(rows, new Set(dias), dc);
+      if (atual.rec <= 0 && atual.con <= 0) return null;
+      const de = dias[0], len = dias.length;
+      const diasDC = [...new Set(rows.filter((r) => r.dc === dc && (r.recebido_off > 0 || r.consolidado > 0)).map((r) => r.data))].sort();
+      const ant = somaSet(rows, new Set(diasDC.filter((d) => d < de).slice(-len)), dc);
+      const linhas = [
+        {rot: 'Total recebido', val: PT.fmt(atual.rec, 'int')},
+        {rot: 'Consolidado', val: PT.fmt(atual.con, 'int')},
+        {rot: 'Consolidado x Recebido', val: atual.taxa != null ? PT.fmt(atual.taxa, 'pct2') : '—'},
+      ];
+      if (ant.taxa != null) { const dpp = (atual.taxa - ant.taxa) * 100; const st = dpp > 0 ? '▲' : dpp < 0 ? '▼' : '='; const sn = dpp > 0 ? '+' : dpp < 0 ? '-' : ''; linhas.push({rot: 'Período anterior', val: `${PT.fmt(ant.taxa, 'pct2')}  ${st} ${sn}${PT.fmt(Math.abs(dpp), 'dec1')} pp`}); }
+      return {dc, resp: RESP[dc], linhas};
+    }).filter(Boolean);
+  }
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.offloading = {
     textoDepois: true,
@@ -403,6 +420,22 @@
       blocos.forEach((b, i) => { if (i) linhas.push(''); linhas.push(...b); });
       linhas.push('', 'Qualquer dúvida, estou à disposição!', '', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
       return linhas;
+    },
+    anexos: async (imagens) => { // PDF Mini bilíngue (PT + ZH) com o resumo por DC + os prints
+      const g = dash.data('off_todos'); if (!g || g.status !== 'ok') return [];
+      const dias = diasPostar(datasOff()); if (!dias.length) return [];
+      const dcs = dcsPdf(g.data, dias); if (!dcs.length) return [];
+      const rot = dias.length > 1 ? `${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : (dias[0] ? PT.dDataAno(dias[0]) : '');
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'Taxa de Consolidação',
+        descricao: 'OffLoading / ConsolidateBag — Recebido x Consolidado por DC',
+        periodo: rot, dcs,
+        extras: ['Qualquer dúvida, estou à disposição!'],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `Taxa_Consolidacao_${(dias[dias.length - 1] || '').replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
     },
   };
 })();

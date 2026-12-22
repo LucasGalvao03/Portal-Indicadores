@@ -191,9 +191,25 @@
       `{{at:${dc}}}`,
     ];
   }
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  function dcsPdf(ns, dias) {
+    const ref = dias[dias.length - 1];
+    return DCS.map((dc) => {
+      const t = somaSet(ns, new Set(dias), dc);
+      if (t.rec <= 0 && t.sem <= 0) return null;
+      const pct = t.taxa != null ? PT.fmt(t.taxa, 'pct2') : '—';
+      const semT = total(ns, terca(ref), ref, dc);
+      return {dc, resp: RESP[dc], linhas: [
+        {rot: 'Volume Total', val: PT.fmt(t.rec, 'int')},
+        {rot: 'Sem Registro', val: `${PT.fmt(t.sem, 'int')} (${pct})`},
+        {rot: 'Taxa % da semana', val: semT.taxa != null ? PT.fmt(semT.taxa, 'pct2') : '—'},
+      ]};
+    }).filter(Boolean);
+  }
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.noscan = {
     textoDepois: true,
+    comBase: true, // No Scan anexa a base CSV JUNTO com o PDF Mini
     titulo: () => {
       const dias = diasPostar(datasNS());
       const rot = dias.length > 1 ? `${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : (dias[0] ? PT.dDataAno(dias[0]) : '');
@@ -212,6 +228,22 @@
       linhas.push('', 'Solicito o reforço no alinhamento dos DCs para reduzirmos esta taxa nos próximos turnos.',
         '', 'Qualquer dúvida, estou à disposição!', '', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
       return linhas;
+    },
+    anexos: async (imagens) => { // PDF Mini bilíngue (PT + ZH) com o resumo por DC + o print
+      const ns = window.PORTAL_NOSCAN; if (!ns || !ns.length) return [];
+      const dias = diasPostar(datasNS()); if (!dias.length) return [];
+      const dcs = dcsPdf(ns, dias); if (!dcs.length) return [];
+      const rot = dias.length > 1 ? `${PT.dData(dias[0])} a ${PT.dData(dias[dias.length - 1])}` : (dias[0] ? PT.dDataAno(dias[0]) : '');
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'No Scan',
+        descricao: 'Recebido na DS sem registro de expedição do DC',
+        periodo: rot, dcs,
+        extras: ['Solicito o reforço no alinhamento dos DCs para reduzirmos esta taxa nos próximos turnos.', 'Qualquer dúvida, estou à disposição!'],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `No_Scan_${(dias[dias.length - 1] || '').replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
     },
   };
 })();

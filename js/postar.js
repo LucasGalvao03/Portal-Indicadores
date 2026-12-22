@@ -155,8 +155,9 @@
       // abas com gancho próprio (ex.: Resumo semanal → mensagem do grupo + PDF bilíngue)
       const gancho = (window.PORTAL_POSTAR || {})[aba];
       if (gancho && gancho.anexos) btn.textContent = '📄 Gerando PDFs…';
-      const anexos = gancho && gancho.anexos ? await gancho.anexos() : null; // vários arquivos (ex.: PDF português + PDF mandarim)
-      const arquivo = (anexos || (gancho && gancho.ranking)) ? null : await baseViva(sec); // base atual (null se a aba não tiver "Baixar base", ou no ranking que é só imagem)
+      const anexos = gancho && gancho.anexos ? await gancho.anexos(imagens) : null; // arquivos extras (ex.: PDF Mini bilíngue); recebe os prints capturados
+      const querBase = !!(gancho && gancho.comBase); // indicador que anexa a base JUNTO com o PDF (ex.: No Scan)
+      const arquivo = ((anexos && !querBase) || (gancho && gancho.ranking)) ? null : await baseViva(sec); // base atual (null se não tiver "Baixar base", ou ranking que é só imagem)
       btn.textContent = '📤 Enviando…';
       await window.portalApi('postar', {metodo: 'POST', corpo: {
         aba, titulo: gancho && gancho.titulo ? gancho.titulo() : `${nome} · ${data}`, link: SITE + '#' + aba,
