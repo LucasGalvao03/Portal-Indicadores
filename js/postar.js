@@ -51,6 +51,48 @@
     }
   }
 
+  // ---- destino: grupos do Lark onde o bot está (lista + modal de escolha) — reaproveitado pelo Aviso ----
+  let _grupos = null;
+  async function carregarGrupos() {
+    if (_grupos) return _grupos;
+    try { const r = await window.portalApi('grupos', {metodo: 'GET'}); _grupos = (r && r.grupos) || []; } catch (e) { _grupos = []; }
+    return _grupos;
+  }
+  const leDestino = () => { try { return JSON.parse(localStorage.getItem('portal_destino') || '[]'); } catch (e) { return []; } };
+  const gravaDestino = (ids) => { try { localStorage.setItem('portal_destino', JSON.stringify(ids)); } catch (e) { /* nada */ } };
+  // modal de escolha de grupos; resolve com [chat_id,...] escolhidos, ou null se cancelar
+  function escolherGrupos(titulo, rotuloOk) {
+    return new Promise((resolve) => {
+      carregarGrupos().then((grupos) => {
+        if (!grupos.length) { resolve([]); return; } // bot sem grupos: deixa o servidor usar o padrão
+        const over = el('div', 'grp-over'), box = el('div', 'grp-box');
+        box.append(el('h3', 'grp-h', titulo || 'Enviar para quais grupos?'));
+        const lista = el('div', 'grp-lista');
+        const salvos = leDestino(), pre = salvos.length ? salvos : [grupos[0].chat_id];
+        grupos.forEach((g) => {
+          const lab = el('label', 'grp-item'), cb = el('input');
+          cb.type = 'checkbox'; cb.value = g.chat_id; cb.checked = pre.includes(g.chat_id);
+          lab.append(cb, el('span', '', g.nome || g.chat_id)); lista.append(lab);
+        });
+        box.append(lista);
+        const acoes = el('div', 'grp-acoes');
+        const bC = el('button', 'grp-bt', 'Cancelar'); bC.type = 'button';
+        const bOk = el('button', 'grp-bt grp-ok', rotuloOk || 'Enviar'); bOk.type = 'button';
+        acoes.append(bC, bOk); box.append(acoes);
+        const fecha = (v) => { over.remove(); resolve(v); };
+        bC.addEventListener('click', () => fecha(null));
+        over.addEventListener('click', (e) => { if (e.target === over) fecha(null); });
+        bOk.addEventListener('click', () => {
+          const ids = [...lista.querySelectorAll('input:checked')].map((c) => c.value);
+          if (!ids.length) { bOk.textContent = 'Escolha ao menos 1'; return; }
+          gravaDestino(ids); fecha(ids);
+        });
+        over.append(box); document.body.append(over);
+      });
+    });
+  }
+  window.PORTAL_DESTINO = {grupos: carregarGrupos, escolher: escolherGrupos, leSalvos: leDestino};
+
   async function capturar(sec) {
     const fundo = getComputedStyle(document.body).backgroundColor || '#0b1020';
     // não entram no print: botões/chat do site e TODOS os enfeites sazonais (natal, ano novo, neve, etc.)
@@ -87,6 +129,8 @@
 
   async function postar(aba, btn) {
     const sec = document.getElementById(aba); if (!sec) return;
+    const grupos = await escolherGrupos(`Postar "${NOME[aba] || aba}" em:`, '📣 Postar');
+    if (grupos === null) return; // cancelou a escolha de grupos
     const txt0 = btn.textContent; btn.disabled = true;
     try {
       const nome = NOME[aba] || aba;
@@ -120,6 +164,7 @@
         imagens, arquivo: arquivo ? {nome: arquivo.nome, b64: arquivo.b64} : null,
         arquivos: anexos ? anexos.map((f) => ({nome: f.nome, b64: f.b64})) : undefined,
         ranking: gancho && gancho.ranking ? gancho.ranking() : undefined, // dados do ranking: o texto (com @menções reais) é montado no servidor
+        grupos: grupos.length ? grupos : undefined, // grupos escolhidos (vazio = grupo padrão do servidor)
       }});
       btn.textContent = '✅ Postado!';
       setTimeout(() => { btn.textContent = txt0; btn.disabled = false; }, 2600);
