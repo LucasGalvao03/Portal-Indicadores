@@ -43,6 +43,12 @@
     'Recebido na DS sem registro de expedição do DC': 'DS已接收但DC无出库扫描登记',
     'Qualquer dúvida, estou à disposição!': '如有疑问，随时联系！',
     'Solicito o reforço no alinhamento dos DCs para reduzirmos esta taxa nos próximos turnos.': '请各DC加强协同，在后续班次中降低该比率。',
+    'No Tracking': '无跟踪',
+    'Total de Pedidos': '订单总数',
+    'Sem Mov +7 Dias': '超7天无更新',
+    'Sem Mov +14 Dias': '超14天无更新',
+    'Sem Mov +30 Dias': '超30天无更新',
+    'Pedidos sem movimentação (sem rastreio) por DC': '各DC 无物流更新订单',
   };
   async function traduzir(textos) {
     const unicos = [...new Set(textos.filter((t) => t && String(t).trim()))];

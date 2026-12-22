@@ -194,4 +194,63 @@
       gHist.forEach(([gx, dc]) => historico(gx, hist, dc));
     });
   });
+
+  // ---- Postar: Report do No Tracking por DC (Total + sem movimento +7/+14/+30 dias) ABAIXO do print ----
+  const RESP = {'DC-PI2': 'Antonio Emerson', 'DC-CE1': 'Grayce Hellen', 'DC-PI3': 'Abimael Soares'};
+  const ddmmaa = (iso) => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2].slice(0, 2)}/${p[1]}/${p[0].slice(2)}` : String(iso || ''); };
+  const dcData = (data, dc) => { // usa a base COMPLETA do No Tracking (todos os pacotes do DC), independente dos filtros da tela
+    const pk = data.filter((x) => x.dc === dc);
+    if (!pk.length) return null;
+    const c = (min) => pk.filter((x) => (Number(x.dias) || 0) >= min).length;
+    return {total: pk.length, d7: c(7), d14: c(14), d30: c(30)};
+  };
+  window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
+  window.PORTAL_POSTAR.notracking = {
+    textoDepois: true,
+    comBase: true, // No Tracking anexa a base filtrada JUNTO com o PDF Mini
+    titulo: () => { const g = dash.data('notracking'); const d = (g.status === 'ok' && g.data[0]) ? g.data[0].data_ref : null; return `No Tracking${d ? ' · ' + PT.dDataAno(d) : ''}`; },
+    resumo: () => {
+      const g = dash.data('notracking');
+      if (g.status !== 'ok' || !g.data.length) return ['Sem dados de No Tracking.'];
+      const data = g.data, dref = data[0] && data[0].data_ref;
+      const linhas = [`Segue Report do No Tracking do Nordeste II (${ddmmaa(dref)})`, ''];
+      let algum = false;
+      DCS.forEach((dc) => {
+        const d = dcData(data, dc); if (!d) return;
+        if (algum) linhas.push('');
+        algum = true;
+        linhas.push(
+          `No Tracking / **${dc}** {{at:${dc}}}`,
+          `- Total de Pedidos: **${PT.fmt(d.total, 'int')}**`,
+          `- Sem Mov +7 Dias: **${PT.fmt(d.d7, 'int')}**`,
+          `- Sem Mov +14 Dias: **${PT.fmt(d.d14, 'int')}**`,
+          `- Sem Mov +30 Dias: **${PT.fmt(d.d30, 'int')}**`,
+        );
+      });
+      if (!algum) return ['Sem dados de No Tracking.'];
+      linhas.push('', '{{atger:Jesse}}', '{{atger:Jansen}}', '{{atger:Sara}}');
+      return linhas;
+    },
+    anexos: async (imagens) => { // PDF Mini bilíngue (PT + ZH) com o resumo por DC + o print
+      const g = dash.data('notracking'); if (g.status !== 'ok' || !g.data.length) return [];
+      const data = g.data, dref = data[0] && data[0].data_ref;
+      const dcs = DCS.map((dc) => { const d = dcData(data, dc); if (!d) return null; return {dc, resp: RESP[dc], linhas: [
+        {rot: 'Total de Pedidos', val: PT.fmt(d.total, 'int')},
+        {rot: 'Sem Mov +7 Dias', val: PT.fmt(d.d7, 'int')},
+        {rot: 'Sem Mov +14 Dias', val: PT.fmt(d.d14, 'int')},
+        {rot: 'Sem Mov +30 Dias', val: PT.fmt(d.d30, 'int')},
+      ]}; }).filter(Boolean);
+      if (!dcs.length) return [];
+      const pdf = await window.PORTAL_MINIPDF({
+        titulo: 'No Tracking',
+        descricao: 'Pedidos sem movimentação (sem rastreio) por DC',
+        periodo: dref ? PT.dDataAno(dref) : '',
+        dcs, extras: [],
+        gerentes: ['Jesse', 'Jansen', 'Sara'],
+        imagens: imagens || [],
+        nomeArquivo: `No_Tracking_${String(dref || '').replace(/-/g, '')}.pdf`,
+      });
+      return [pdf];
+    },
+  };
 })();
