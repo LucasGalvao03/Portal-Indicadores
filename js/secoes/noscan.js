@@ -180,9 +180,13 @@
     const t = somaSet(ns, new Set(dias), dc);
     if (t.rec <= 0 && t.sem <= 0) return null; // DC sem dados no período
     const pct = t.taxa != null ? PT.fmt(t.taxa, 'pct2') : '—';
+    const ref = dias[dias.length - 1];
+    const semT = total(ns, terca(ref), ref, dc); // semana operacional (terça) até o dia de referência
+    const pctSem = semT.taxa != null ? PT.fmt(semT.taxa, 'pct2') : '—';
     return [
       `Dados **${dc}**`,
       `Volume Total: **${PT.fmt(t.rec, 'int')}** | Sem Registro: **${PT.fmt(t.sem, 'int')}** (${pct})`,
+      `Taxa % da semana: **${pctSem}**`,
       '',
       `{{at:${dc}}}`,
     ];
