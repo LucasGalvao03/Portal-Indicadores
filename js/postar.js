@@ -135,6 +135,7 @@
     try {
       const nome = NOME[aba] || aba;
       const data = dataRelatorio(sec); // data do relatório
+      const gancho = (window.PORTAL_POSTAR || {})[aba]; // abas com gancho próprio (ex.: ranking → captura só o pódio)
       const segs = VISTAS[aba] || [null]; // uma ou mais visões
       // guarda a vista ativa pra voltar depois (quando há mais de uma .pt-seg, mira só o botão da lista de vistas)
       const vistaAtual = segs[0]
@@ -149,11 +150,10 @@
           if (b2 && b2.getAttribute('aria-pressed') !== 'true') { b2.click(); await espera(700); } // deixa renderizar os gráficos
           await prepararVista(aba, s, sec); // ajustes pós-troca (ex.: filtro DC = Todos na Pontualidade)
         }
-        imagens.push(await capturar(sec));
+        const alvo = (gancho && gancho.alvo && gancho.alvo(sec)) || sec; // ranking: só o pódio; demais abas: a seção inteira
+        imagens.push(await capturar(alvo));
       }
       if (vistaAtual && vistaAtual.getAttribute('aria-pressed') !== 'true') vistaAtual.click(); // volta pra visão que estava
-      // abas com gancho próprio (ex.: Resumo semanal → mensagem do grupo + PDF bilíngue)
-      const gancho = (window.PORTAL_POSTAR || {})[aba];
       if (gancho && gancho.anexos) btn.textContent = '📄 Gerando PDFs…';
       const anexos = gancho && gancho.anexos ? await gancho.anexos(imagens) : null; // arquivos extras (ex.: PDF Mini bilíngue); recebe os prints capturados
       const querBase = !!(gancho && gancho.comBase); // indicador que anexa a base JUNTO com o PDF (ex.: No Scan)

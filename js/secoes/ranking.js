@@ -181,6 +181,11 @@
   };
   window.PORTAL_POSTAR = window.PORTAL_POSTAR || {};
   window.PORTAL_POSTAR.ranking = {
+    alvo: (sec) => { // o print do ranking é SÓ o pódio (sem as tabelas de detalhe)
+      const pod = (sec || document).querySelector('#ranking-podio');
+      if (pod) pod.querySelectorAll('.rk-flipped').forEach((c) => c.classList.remove('rk-flipped')); // garante a frente (pódio), não o verso com indicadores
+      return pod;
+    },
     titulo: () => { const s = janelaSemana(); return `🏆 RANKING DE INDICADORES${s ? ' – Semana ' + s : ''}`; },
     ranking: () => {
       const g = dash.data('ranking_total');
