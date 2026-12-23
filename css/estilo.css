@@ -1075,10 +1075,10 @@ body.modo-tv .postar-btn { display: none !important; }
 /* no print do pódio: achata o card 3D e mostra a CAPA (frente: foto + nome + pontos),
    igual ao site. Põe a frente em fluxo normal com altura cheia pra o html-to-image
    não comprimir o card (ele encolhe faces position:absolute) nem espelhar/translúcido */
-#ranking-podio.pt-capturando .rk-pod { perspective: none !important; }
-#ranking-podio.pt-capturando .rk-flip { position: static !important; transform: none !important; height: 100% !important; }
+#ranking-podio.pt-capturando .rk-pod { perspective: none !important; height: auto !important; }
+#ranking-podio.pt-capturando .rk-flip { position: static !important; transform: none !important; }
 #ranking-podio.pt-capturando .rk-back { display: none !important; }
-#ranking-podio.pt-capturando .rk-front { position: relative !important; inset: auto !important; height: 100% !important; -webkit-backface-visibility: visible !important; backface-visibility: visible !important; }
+#ranking-podio.pt-capturando .rk-front { position: relative !important; inset: auto !important; height: 388px !important; -webkit-backface-visibility: visible !important; backface-visibility: visible !important; }
 
 /* uploader de bases no Painel Dev */
 .adm-bases { display: flex; flex-direction: column; gap: 8px; }
